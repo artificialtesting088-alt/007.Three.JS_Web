@@ -955,7 +955,7 @@ body {
 /* Scale Legend */
 .scale-legend {
   position: fixed;
-  bottom: 24px;
+  bottom: 22px;
   right: 338px;
   z-index: 10;
   display: inline-flex;
@@ -963,6 +963,10 @@ body {
   gap: 8px;
   font-size: 9.5px;
   color: var(--ink-muted);
+  background: rgba(250, 247, 240, 0.86);
+  border: 1px solid var(--hairline);
+  padding: 4px 10px;
+  border-radius: 999px;
   pointer-events: none;
   transition: right 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }

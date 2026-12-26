@@ -53,20 +53,20 @@ export const SLIDER_DEFS = [
 
 export const CAMERA_VIEWS = {
   overview: {
-    position: [15.5, 11.4, 15.8],
-    target: [0, 0.35, 0]
+    position: [50, 36, 56],
+    target: [3.2, 0.8, 0.5]
   },
   E: {
-    position: [-12.5, 8.8, 8.5],
-    target: [-3.2, 0.7, -1.6]
+    position: [-36, 23, 24],
+    target: [-12, 1.8, -2]
   },
   S: {
-    position: [11.8, 7.6, 10.6],
-    target: [2.8, 0.6, 1.8]
+    position: [36, 21, 28],
+    target: [13, 1.4, 2]
   },
   G: {
-    position: [3.2, 8.2, -13.2],
-    target: [0.6, 1.2, -1.4]
+    position: [12, 22, -36],
+    target: [1, 3.0, -7]
   }
 };
 
@@ -76,18 +76,18 @@ export const ZONES = [
     number: '01',
     pillar: 'E',
     pillarLabel: 'Environmental',
-    title: 'Transisi Energi',
+    title: 'Koridor Transisi Energi',
     shortLabel: 'Energi',
     standards: 'GRI 302 · GRI 305 · IFRS S2',
-    anchor: [-4.1, 3.05, -2.5],
-    focusPosition: [-10.8, 6.4, 3.4],
-    focusTarget: [-4.0, 1.2, -2.3],
+    anchor: [-13.5, 8.2, -10.5],
+    focusPosition: [-31.0, 17.5, 8.5],
+    focusTarget: [-13.5, 2.2, -10.5],
     description:
-      'Kawasan ini memperlihatkan pergeseran beban dasar dari pembangkit berbahan bakar fosil menuju kombinasi turbin angin punggungan, teras surya fotovoltaik, dan modul penyimpanan baterai. Semakin tinggi bauran energi bersih, intensitas asap cerobong dan risiko karbon Scope 1 & 2 turun tajam.',
+      'Koridor energi regional memadukan 9 turbin angin punggungan gunung, 3 turbin lepas pantai di teluk selatan, taman surya 48 modul, serta unit penyimpanan baterai (BESS) dan tangki hidrogen hijau untuk menggantikan beban pembangkit fosil ber-4 cerobong.',
     metrics: (state) => [
       { label: 'Bauran EBT', value: `${state.params.renewableMix}%` },
       { label: 'Scope 1 & 2', value: `${state.scope12.toLocaleString('id-ID')} t` },
-      { label: 'Kapasitas Surya', value: `${Math.round(state.params.renewableMix * 0.48)} MWp` }
+      { label: 'Kapasitas Surya', value: `${Math.round(state.params.renewableMix * 4.8)} MWp` }
     ]
   },
   {
@@ -95,18 +95,18 @@ export const ZONES = [
     number: '02',
     pillar: 'E',
     pillarLabel: 'Environmental',
-    title: 'Koridor Ekologi & Air',
+    title: 'Suaka Ekologi & DAS',
     shortLabel: 'Ekologi',
     standards: 'GRI 303 · GRI 304 · TNFD',
-    anchor: [-3.4, 1.9, 3.1],
-    focusPosition: [-9.2, 5.2, 9.2],
-    focusTarget: [-3.1, 0.35, 3.0],
+    anchor: [-12.5, 5.2, 13.5],
+    focusPosition: [-28.5, 14.5, 27.5],
+    focusTarget: [-12.0, 1.0, 13.0],
     description:
-      'Lanskap riparian dan zona mangrove berfungsi sebagai penyaring alami sedimen serta penyimpan karbon biru (blue carbon). Ketika restorasi menurun, kekeruhan sungai meningkat dan keanekaragaman hayati terkikis akibat limpasan industri.',
+      'Lebih dari 650 pohon konifer, tajuk lebar, serta mangrove pesisir membentang di lembah barat dan 3 pulau kecil estuari. Kolam retensi lahan basah menyaring sedimen sebelum air masuk ke teluk selatan sekaligus menyerap karbon biru skala regional.',
     metrics: (state) => [
       { label: 'Indeks Air', value: `${state.waterIndex}/100` },
-      { label: 'Serapan Karbon', value: `${Math.round(state.params.restoration * 36)} t/thn` },
-      { label: 'Tutupan Tajuk', value: `${Math.round(18 + state.params.restoration * 0.68)}%` }
+      { label: 'Serapan Karbon', value: `${Math.round(state.params.restoration * 360)} t/thn` },
+      { label: 'Tutupan Tajuk', value: `${Math.round(16 + state.params.restoration * 0.72)}%` }
     ]
   },
   {
@@ -114,14 +114,14 @@ export const ZONES = [
     number: '03',
     pillar: 'S',
     pillarLabel: 'Social',
-    title: 'Hunian & Mobilitas Publik',
+    title: 'Distrik Hunian & Transit',
     shortLabel: 'Hunian',
     standards: 'GRI 413 · SDG 11 · POJK 51',
-    anchor: [3.2, 2.35, 2.8],
-    focusPosition: [9.8, 5.4, 9.1],
-    focusTarget: [3.0, 0.65, 2.6],
+    anchor: [14.2, 6.2, 7.6],
+    focusPosition: [30.5, 14.8, 25.5],
+    focusTarget: [14.2, 1.4, 7.2],
     description:
-      'Blok hunian rendah emisi mengelilingi alun-alun teduh dan jalur trem listrik lingkar pulau. Investasi mobilitas publik menurunkan ketergantungan kendaraan pribadi sekaligus memperluas akses ruang hijau bagi pekerja dan warga sekitar.',
+      'Kawasan metropolitan ber-32 gedung beragam ketinggian mengelilingi taman kota pusat dengan jalur lingkar trem listrik sepanjang wilayah timur. Dua rangkaian trem ber-4 gerbong terhubung ke 2 stasiun kanopi dan jembatan kabel utama.',
     metrics: (state) => [
       { label: 'Akses Transit', value: `${state.params.mobility}%` },
       { label: 'Atap Hijau', value: `${Math.round(state.params.wellbeing * 0.82)}%` },
@@ -133,14 +133,14 @@ export const ZONES = [
     number: '04',
     pillar: 'S',
     pillarLabel: 'Social',
-    title: 'Pusat K3 & Komunitas',
+    title: 'Kampus K3 & Komunitas',
     shortLabel: 'K3 & Warga',
     standards: 'GRI 403 · GRI 404 · ISO 45001',
-    anchor: [4.2, 1.9, -2.5],
-    focusPosition: [10.4, 5.2, -7.2],
-    focusTarget: [3.8, 0.55, -2.2],
+    anchor: [14.0, 4.8, -10.4],
+    focusPosition: [30.0, 14.2, -23.5],
+    focusTarget: [14.0, 1.4, -10.4],
     description:
-      'Kampus pelatihan berkisi kayu (timber louver) menjadi ruang keselamatan kerja, peningkatan keterampilan hijau, serta dialog warga. Standar K3 yang kuat menekan angka kecelakaan kerja (LTIFR) dan menjaga lisensi sosial operasi.',
+      'Kompleks pelatihan vokasi, klinik kesehatan kerja, dan amfiteater warga dengan fasad kisi kayu serta atap gergaji (sawtooth skylight). Program K3 regional menekan angka kecelakaan kerja (LTIFR) dan menjaga lisensi sosial operasi.',
     metrics: (state) => [
       { label: 'LTIFR', value: state.ltifr.toFixed(2) },
       { label: 'Lisensi Sosial', value: `${state.socialLicense}/100` },
@@ -152,14 +152,14 @@ export const ZONES = [
     number: '05',
     pillar: 'G',
     pillarLabel: 'Governance',
-    title: 'Menara Transparansi & Audit',
+    title: 'Citadel Transparansi & Audit',
     shortLabel: 'Audit',
     standards: 'GRI 2 · POJK 51/2017 · IFRS S1',
-    anchor: [0.3, 4.15, -3.5],
-    focusPosition: [4.6, 6.2, -10.4],
-    focusTarget: [0.25, 1.8, -3.3],
+    anchor: [-2.0, 11.4, -11.5],
+    focusPosition: [11.5, 16.5, -28.0],
+    focusTarget: [-1.8, 4.2, -11.5],
     description:
-      'Observatorium tata kelola menghubungkan seluruh zona lewat jalur keterlacakan data audit. Ketika transparansi meningkat, cincin telemetri berputar selaras dan risiko greenwashing maupun biaya modal (cost of capital) menurun.',
+      'Menara tata kelola monumental di semenanjung utara menghubungkan seluruh distrik dan turbin lepas pantai lewat 6 busur keterlacakan data audit. Empat cincin telemetri berputar selaras saat kepatuhan audit dan keterbukaan meningkat.',
     metrics: (state) => [
       { label: 'Kepatuhan Audit', value: `${state.params.transparency}%` },
       { label: 'Cakupan Data', value: `${Math.round(40 + state.params.transparency * 0.58)}%` },
@@ -174,11 +174,11 @@ export const ZONES = [
     title: 'Pelabuhan Rantai Pasok Hijau',
     shortLabel: 'Logistik',
     standards: 'GRI 205 · GRI 308 · Scope 3',
-    anchor: [1.85, 2.15, 5.15],
-    focusPosition: [6.4, 5.0, 11.4],
-    focusTarget: [1.65, 0.35, 5.0],
+    anchor: [6.5, 4.8, 19.2],
+    focusPosition: [18.5, 12.2, 34.5],
+    focusTarget: [6.2, 1.0, 19.4],
     description:
-      'Dermaga logistik estuari menguji pemasok dengan jejak karbon terverifikasi dan tongkang listrik berkecepatan rendah. Audit rantai pasok yang ketat mengurangi eksposur emisi tidak langsung (Scope 3) dan risiko pelanggaran etika.',
+      'Pelabuhan laut dalam di estuari selatan dilengkapi 3 derek gantry bergerak, dermaga peti kemas terorganisir, mercusuar pemecah gelombang, serta 2 tongkang kargo listrik untuk memverifikasi rantai pasok dan menekan emisi Scope 3.',
     metrics: (state) => [
       { label: 'Pemasok Audit', value: `${state.params.supplyChain}%` },
       { label: 'Scope 3', value: `${state.scope3.toLocaleString('id-ID')} t` },
@@ -218,11 +218,11 @@ export function computeESGState(rawParams) {
   const total = Math.round(clamp(baseTotal + govSynergy));
   const rating = scoreToRating(total);
 
-  // Real-world illustrative derived metrics
-  const scope12 = Math.round(28500 * (1 - params.renewableMix * 0.0086));
-  const scope3 = Math.round(44000 * (1 - params.supplyChain * 0.0072));
-  const carbonSink = Math.round(params.restoration * 36);
-  const totalEmissions = Math.max(1200, scope12 + scope3 - carbonSink);
+  // Real-world illustrative regional derived metrics (~10x metropolitan watershed scale)
+  const scope12 = Math.round(285000 * (1 - params.renewableMix * 0.0086));
+  const scope3 = Math.round(440000 * (1 - params.supplyChain * 0.0072));
+  const carbonSink = Math.round(params.restoration * 360);
+  const totalEmissions = Math.max(12000, scope12 + scope3 - carbonSink);
 
   const waterIndex = Math.round(clamp(16 + params.restoration * 0.68 + params.transparency * 0.14));
   const socialLicense = Math.round(clamp(18 + params.wellbeing * 0.45 + params.mobility * 0.22 + params.transparency * 0.15));
