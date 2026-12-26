@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LOKA — Maket Interaktif ESG</title>
+  <meta name="description" content="Maket arsitektur 3D interaktif untuk mengeksplorasi dampak keputusan Environmental, Social, dan Governance (ESG) berbasis standar GRI, IFRS S2, dan POJK 51/2017.">
+  <meta name="theme-color" content="#F3EFE6">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/styles.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- Full-bleed WebGL Stage -->
+  <div id="webgl-stage" aria-label="Maket interaktif 3D ESG LOKA"></div>
+
+  <!-- Screen-space projected architectural pins -->
+  <div id="pin-layer" aria-label="Penanda zona maket"></div>
+
+  <!-- Subtle drafting-paper vignette -->
+  <div class="paper-vignette" aria-hidden="true"></div>
+
+  <!-- WebGL Fallback Notice -->
+  <div id="webgl-fallback" class="webgl-fallback" hidden>
+    <div class="fallback-card">
+      <p class="mono-kicker">PERANGKAT TIDAK MENDUKUNG WEBGL</p>
+      <h2>Maket 3D tidak dapat dimuat</h2>
+      <p>Pastikan akselerasi perangkat keras aktif atau buka halaman ini menggunakan peramban modern seperti Chrome, Firefox, Edge, atau Safari.</p>
+    </div>
+  </div>
+
+  <!-- Top Editorial Masthead -->
+  <header class="masthead">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="mark-e"></span>
+        <span class="mark-s"></span>
+        <span class="mark-g"></span>
+      </div>
+      <div class="brand-copy">
+        <h1 class="brand-title">LOKA</h1>
+        <p class="brand-subtitle">Maket Interaktif ESG <span>· 007</span></p>
+      </div>
+    </div>
+
+    <nav class="perspective-tabs" aria-label="Sudut pandang kamera">
+      <button type="button" class="tab-btn is-active" data-view="overview">Ikhtisar</button>
+      <button type="button" class="tab-btn" data-view="E"><i class="dot dot-e"></i>E · Ekologi</button>
+      <button type="button" class="tab-btn" data-view="S"><i class="dot dot-s"></i>S · Sosial</button>
+      <button type="button" class="tab-btn" data-view="G"><i class="dot dot-g"></i>G · Tata Kelola</button>
+    </nav>
+
+    <div class="masthead-actions">
+      <div class="rating-stamp" id="rating-stamp" title="Peringkat ESG Komposit">
+        <span class="stamp-label">INDEKS</span>
+        <span class="stamp-grade" id="stamp-grade">A</span>
+        <span class="stamp-score" id="stamp-score">74/100</span>
+      </div>
+
+      <button type="button" class="icon-btn" id="btn-lighting" title="Ganti pencahayaan Siang / Sore" aria-label="Ganti pencahayaan Siang atau Sore">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <span class="btn-label" id="lighting-label">Siang</span>
+      </button>
+
+      <button type="button" class="icon-btn" id="btn-reset" title="Reset sudut kamera" aria-label="Reset sudut kamera">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="icon-btn icon-btn-primary" id="btn-panel-toggle" aria-expanded="true" aria-controls="control-desk">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+          <circle cx="9" cy="7" r="2" fill="#FAF7F0"></circle>
+          <circle cx="15" cy="12" r="2" fill="#FAF7F0"></circle>
+          <circle cx="11" cy="17" r="2" fill="#FAF7F0"></circle>
+        </svg>
+        <span class="btn-label">Simulasi</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Architectural Zone Index Rail -->
+  <aside class="zone-rail" aria-label="Indeks zona maket">
+    <div class="rail-header mono-kicker">INDEKS ZONA</div>
+    <ul class="rail-list" id="zone-rail-list"></ul>
+  </aside>
+
+  <!-- Bottom-Left Editorial Field-Note Drawer -->
+  <section class="field-note" id="field-note" aria-live="polite" hidden>
+    <div class="note-topbar">
+      <div class="note-badges">
+        <span class="note-code mono-text" id="note-code">01 · E1</span>
+        <span class="note-pillar" id="note-pillar">Environmental</span>
+      </div>
+      <div class="note-nav">
+        <button type="button" class="mini-btn" id="note-prev" title="Zona sebelumnya" aria-label="Zona sebelumnya">←</button>
+        <button type="button" class="mini-btn" id="note-next" title="Zona berikutnya" aria-label="Zona berikutnya">→</button>
+        <button type="button" class="mini-btn" id="note-close" title="Tutup catatan" aria-label="Tutup catatan">×</button>
+      </div>
+    </div>
+    <h2 class="note-title" id="note-title">Transisi Energi</h2>
+    <p class="note-standard mono-text" id="note-standard">GRI 302 · GRI 305 · IFRS S2</p>
+    <div class="note-metrics" id="note-metrics"></div>
+    <p class="note-body" id="note-body"></p>
+  </section>
+
+  <!-- Right Collapsible Control Desk (Meja Simulasi) -->
+  <aside class="control-desk" id="control-desk" aria-label="Meja Simulasi ESG">
+    <div class="desk-header">
+      <div>
+        <p class="mono-kicker">MEJA SIMULASI</p>
+        <h2 class="desk-title">Skenario & Kebijakan</h2>
+      </div>
+      <button type="button" class="mini-btn desk-close" id="btn-desk-close" aria-label="Tutup panel simulasi">×</button>
+    </div>
+
+    <div class="scenario-group" role="group" aria-label="Preset skenario ESG">
+      <button type="button" class="scenario-btn" data-scenario="bau">Ekstraktif<br><span>BAU</span></button>
+      <button type="button" class="scenario-btn is-active" data-scenario="transition">Transisi<br><span>2030</span></button>
+      <button type="button" class="scenario-btn" data-scenario="netzero">Net-Zero<br><span>2050</span></button>
+    </div>
+
+    <div class="sliders-container" id="sliders-container"></div>
+
+    <div class="impact-section">
+      <div class="impact-header">
+        <span class="mono-kicker">DAMPAK TERUKUR</span>
+        <span class="mono-text impact-ref">POJK 51/2017</span>
+      </div>
+
+      <div class="pillar-bars" aria-label="Keseimbangan skor E, S, dan G">
+        <div class="bar-row">
+          <span class="bar-label">E</span>
+          <div class="bar-track"><div class="bar-fill fill-e" id="bar-e"></div></div>
+          <span class="bar-val mono-text" id="val-e">70</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">S</span>
+          <div class="bar-track"><div class="bar-fill fill-s" id="bar-s"></div></div>
+          <span class="bar-val mono-text" id="val-s">72</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">G</span>
+          <div class="bar-track"><div class="bar-fill fill-g" id="bar-g"></div></div>
+          <span class="bar-val mono-text" id="val-g">79</span>
+        </div>
+      </div>
+
+      <div class="impact-grid">
+        <div class="impact-cell">
+          <span class="cell-label">Emisi Tahunan</span>
+          <span class="cell-value mono-text" id="kpi-emissions">—</span>
+          <span class="cell-unit">tCO₂e/thn</span>
+        </div>
+        <div class="impact-cell">
+          <span class="cell-label">Indeks Kualitas Air</span>
+          <span class="cell-value mono-text" id="kpi-water">—</span>
+          <span class="cell-unit">skala 0–100</span>
+        </div>
+        <div class="impact-cell">
+          <span class="cell-label">Lisensi Sosial</span>
+          <span class="cell-value mono-text" id="kpi-social">—</span>
+          <span class="cell-unit">indeks komunitas</span>
+        </div>
+        <div class="impact-cell">
+          <span class="cell-label">Spread Biaya Modal</span>
+          <span class="cell-value mono-text" id="kpi-spread">—</span>
+          <span class="cell-unit">bps vs baseline</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="desk-footer mono-text">
+      Skala Maket 1:2500 · Data Ilustratif Berbasis GRI &amp; IFRS S2
+    </div>
+  </aside>
+
+  <!-- Subtle Bottom Interaction Hint -->
+  <div class="interaction-hint mono-text" id="interaction-hint">
+    Seret untuk memutar · Gulir untuk zoom · Klik zona di maket
+  </div>
+
+  <!-- Minimal Architectural Scale Bar (bottom center-right) -->
+  <div class="scale-legend mono-text" aria-hidden="true">
+    <span class="scale-line"></span>
+    <span>0 — 500 m</span>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
