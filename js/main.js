@@ -41,21 +41,21 @@ stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const bgColor = new THREE.Color('#F3EFE6');
 scene.background = bgColor.clone();
-const fog = new THREE.FogExp2('#EDE7D9', 0.0046);
+const fog = new THREE.FogExp2('#EDE7D9', 0.0034);
 scene.fog = fog;
 
 // --- Camera & Orbit Controls ---
 const camera = new THREE.PerspectiveCamera(
-  36,
+  40,
   window.innerWidth / window.innerHeight,
   1.0,
-  260
+  520
 );
 const initialAspect = window.innerWidth / window.innerHeight;
-const portraitPullback = initialAspect < 0.85 ? 1.42 : 1.0;
+const portraitPullback = initialAspect < 0.85 ? 1.38 : 1.0;
 camera.position.set(
   CAMERA_VIEWS.overview.position[0] * portraitPullback,
-  CAMERA_VIEWS.overview.position[1] * (initialAspect < 0.85 ? 1.32 : 1.0),
+  CAMERA_VIEWS.overview.position[1] * (initialAspect < 0.85 ? 1.3 : 1.0),
   CAMERA_VIEWS.overview.position[2] * portraitPullback
 );
 
@@ -63,39 +63,40 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = true;
+controls.screenSpacePanning = false;
 controls.target.set(...CAMERA_VIEWS.overview.target);
 controls.minDistance = 12;
-controls.maxDistance = 108;
-controls.minPolarAngle = 0.22;
-controls.maxPolarAngle = 1.38;
+controls.maxDistance = 175;
+controls.minPolarAngle = 0.2;
+controls.maxPolarAngle = 1.42;
 controls.update();
 
 // --- Architectural Studio / Sun Lighting ---
-const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#B9B09B', 0.94);
+const hemiLight = new THREE.HemisphereLight('#FFFDF7', '#B9B09B', 0.96);
 scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight('#FFF3DC', 1.85);
-sunLight.position.set(34, 46, 28);
+sunLight.position.set(62, 78, 52);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.camera.near = 5;
-sunLight.shadow.camera.far = 135;
-sunLight.shadow.camera.left = -36;
-sunLight.shadow.camera.right = 36;
-sunLight.shadow.camera.top = 36;
-sunLight.shadow.camera.bottom = -36;
-sunLight.shadow.bias = -0.0004;
-sunLight.shadow.normalBias = 0.045;
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 250;
+sunLight.shadow.camera.left = -78;
+sunLight.shadow.camera.right = 78;
+sunLight.shadow.camera.top = 78;
+sunLight.shadow.camera.bottom = -78;
+sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.08;
 scene.add(sunLight);
 
 // Soft cool architectural fill from opposite side
-const fillLight = new THREE.DirectionalLight('#CBD8E2', 0.54);
-fillLight.position.set(-36, 22, -32);
+const fillLight = new THREE.DirectionalLight('#CBD8E2', 0.56);
+fillLight.position.set(-66, 36, -54);
 scene.add(fillLight);
 
-// Subtle warm rim under plinth shadow
-const rimLight = new THREE.DirectionalLight('#EFE1C6', 0.25);
-rimLight.position.set(0, 10, -40);
+// Subtle warm rim
+const rimLight = new THREE.DirectionalLight('#EFE1C6', 0.26);
+rimLight.position.set(0, 18, -75);
 scene.add(rimLight);
 
 // --- Build Procedural Architectural World ---
@@ -113,7 +114,7 @@ scene.add(govZones.group);
 
 // Subtle selection highlight ring on the ground
 const highlightRing = new THREE.Mesh(
-  new THREE.RingGeometry(2.6, 3.0, 48),
+  new THREE.RingGeometry(4.4, 5.1, 48),
   new THREE.MeshBasicMaterial({
     color: '#2D5A43',
     transparent: true,
@@ -123,7 +124,7 @@ const highlightRing = new THREE.Mesh(
   })
 );
 highlightRing.rotation.x = -Math.PI / 2;
-highlightRing.position.y = 0.34;
+highlightRing.position.y = 1.38;
 scene.add(highlightRing);
 
 // Collect raycast targets across zones
@@ -185,14 +186,14 @@ const ui = createUI({
     if (!z) return;
     const pillarColors = { E: '#2D5A43', S: '#C45A34', G: '#26466D' };
     highlightRing.material.color.set(pillarColors[z.pillar]);
-    highlightRing.position.set(z.focusTarget[0], 0.38, z.focusTarget[2]);
+    highlightRing.position.set(z.focusTarget[0], 1.38, z.focusTarget[2]);
     tweenCamera(z.focusPosition, z.focusTarget);
   },
   onViewSelect(viewKey) {
     const view = CAMERA_VIEWS[viewKey];
     if (!view) return;
     ui.hideInteractionHint();
-    if (viewKey === 'overview') {
+    if (viewKey === 'overview' || viewKey === 'atlas') {
       selectedZoneId = null;
       ui.setActiveZone(null);
     }
@@ -253,20 +254,35 @@ renderer.domElement.addEventListener('pointerup', (e) => {
     if (z) {
       const pillarColors = { E: '#2D5A43', S: '#C45A34', G: '#26466D' };
       highlightRing.material.color.set(pillarColors[z.pillar]);
-      highlightRing.position.set(z.focusTarget[0], 0.38, z.focusTarget[2]);
+      highlightRing.position.set(z.focusTarget[0], 1.38, z.focusTarget[2]);
       tweenCamera(z.focusPosition, z.focusTarget);
     }
   }
 });
 
-// Keyboard shortcut: Escape closes field note
+// Keyboard navigation: Escape closes field note, WASD / Arrow keys pan across the 240×240 map
+const keysDown = new Set();
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && selectedZoneId) {
     selectedZoneId = null;
     ui.setActiveZone(null);
     tweenCamera(CAMERA_VIEWS.overview.position, CAMERA_VIEWS.overview.target);
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+    keysDown.add(k);
+    activeTween = null;
+    ui.hideInteractionHint();
   }
 });
+window.addEventListener('keyup', (e) => {
+  keysDown.delete(e.key.toLowerCase());
+});
+const panForward = new THREE.Vector3();
+const panRight = new THREE.Vector3();
+const panDelta = new THREE.Vector3();
+const upAxis = new THREE.Vector3(0, 1, 0);
 
 // --- Resize Handling ---
 window.addEventListener('resize', () => {
@@ -311,12 +327,30 @@ function animate() {
     if (rawT >= 1) activeTween = null;
   }
 
+  // Smooth WASD / Arrow key ground-plane exploration
+  if (keysDown.size > 0) {
+    camera.getWorldDirection(panForward);
+    panForward.y = 0;
+    if (panForward.lengthSq() > 0.0001) panForward.normalize();
+    panRight.crossVectors(panForward, upAxis).normalize();
+
+    const moveSpeed = 38 * dt;
+    panDelta.set(0, 0, 0);
+    if (keysDown.has('w') || keysDown.has('arrowup')) panDelta.addScaledVector(panForward, moveSpeed);
+    if (keysDown.has('s') || keysDown.has('arrowdown')) panDelta.addScaledVector(panForward, -moveSpeed);
+    if (keysDown.has('d') || keysDown.has('arrowright')) panDelta.addScaledVector(panRight, moveSpeed);
+    if (keysDown.has('a') || keysDown.has('arrowleft')) panDelta.addScaledVector(panRight, -moveSpeed);
+
+    controls.target.add(panDelta);
+    camera.position.add(panDelta);
+  }
+
   controls.update();
 
-  // Gently clamp pan target inside regional maquette bounds
-  controls.target.x = THREE.MathUtils.clamp(controls.target.x, -22, 22);
-  controls.target.z = THREE.MathUtils.clamp(controls.target.z, -22, 22);
-  controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 8);
+  // Softly clamp pan target inside vast 240×240 regional basin
+  controls.target.x = THREE.MathUtils.clamp(controls.target.x, -82, 82);
+  controls.target.z = THREE.MathUtils.clamp(controls.target.z, -82, 82);
+  controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 18);
 
   // Smooth atmospheric interpolation based on Environmental score + lighting mode
   const eNorm = esgState.eScore / 100;
@@ -324,20 +358,20 @@ function animate() {
   if (isGolden) {
     targetBg.copy(goldenHazyBg).lerp(goldenCleanBg, eNorm);
     targetSunColor.copy(goldenSunColor);
-    sunLight.position.lerp(new THREE.Vector3(-36, 22, 34), dt * 2.5);
+    sunLight.position.lerp(new THREE.Vector3(-68, 34, 58), dt * 2.5);
     sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, 1.95, dt * 2.5);
-    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, 0.72, dt * 2.5);
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, 0.74, dt * 2.5);
   } else {
     targetBg.copy(dayHazyBg).lerp(dayCleanBg, eNorm);
     targetSunColor.copy(daySunColor);
-    sunLight.position.lerp(new THREE.Vector3(34, 46, 28), dt * 2.5);
+    sunLight.position.lerp(new THREE.Vector3(62, 78, 52), dt * 2.5);
     sunLight.intensity = THREE.MathUtils.lerp(sunLight.intensity, 1.85, dt * 2.5);
-    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, 0.94, dt * 2.5);
+    hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, 0.96, dt * 2.5);
   }
 
   scene.background.lerp(targetBg, Math.min(1, dt * 2.4));
   fog.color.copy(scene.background);
-  const targetFog = THREE.MathUtils.lerp(0.0088, 0.0038, eNorm);
+  const targetFog = THREE.MathUtils.lerp(0.0058, 0.0032, eNorm);
   fog.density = THREE.MathUtils.lerp(fog.density, targetFog, Math.min(1, dt * 2.4));
   sunLight.color.lerp(targetSunColor, Math.min(1, dt * 2.5));
 

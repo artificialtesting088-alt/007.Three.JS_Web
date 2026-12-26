@@ -4,6 +4,18 @@ import {
   createTimberLouverTexture,
   createStoneGrainTexture
 } from './textures.js';
+import { getTerrainHeight } from './island.js';
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function addHitProxy(group, zoneId, size, offset) {
   const geo = new THREE.BoxGeometry(size[0], size[1], size[2]);
@@ -15,17 +27,18 @@ function addHitProxy(group, zoneId, size, offset) {
 }
 
 /**
- * Expanded 50×50 Social Zones:
- * - S1: Metropolitan Residential & Transit District (~32 varied buildings, grand civic square,
- *       2 canopied tram stations, 2 full 4-car electric trams gliding along the regional loop)
- * - S2: K3, Vocational & Health Campus (4 modernist timber-louver wings around amphitheater courtyard)
+ * Continental 240×240 Social Zones:
+ * - S1: Sprawling ~150-Building Metropolitan District (24 hero skyline mid/high-rises + ~126
+ *       instanced suburban & residential blocks), grand central park, 3 transit stations,
+ *       and 3 full 4-car electric trains on the regional rail loop!
+ * - S2: Regional K3, Vocational & Health Campus (6 modernist timber-louver wings + amphitheater)
  */
 export function buildSocialZones(tramCurve) {
   const group = new THREE.Group();
-  group.name = 'social-zones-50';
+  group.name = 'social-zones-240';
 
   const stoneTex = createStoneGrainTexture('#ECE5D6', 256, 3);
-  const facadeTall = createFacadeWindowTexture('#EFE8D8', '#F2CB88', 4, 6);
+  const facadeTall = createFacadeWindowTexture('#EFE8D8', '#F2CB88', 4, 7);
   const facadeMid = createFacadeWindowTexture('#DED0BE', '#F2CB88', 3, 4);
   const facadeWarm = createFacadeWindowTexture('#E7DFCE', '#F2CB88', 4, 3);
   const timberTex = createTimberLouverTexture(256);
@@ -53,292 +66,284 @@ export function buildSocialZones(tramCurve) {
   const roofGreenMat = new THREE.MeshStandardMaterial({ color: '#4E7C59', roughness: 0.88 });
   const timberMat = new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.72 });
   const slateMat = new THREE.MeshStandardMaterial({ color: '#344140', roughness: 0.5, metalness: 0.45 });
-  const treeFoliageMat = new THREE.MeshStandardMaterial({ color: '#3E6F4E', roughness: 0.85 });
-  const treeTrunkMat = new THREE.MeshStandardMaterial({ color: '#755A44', roughness: 0.92 });
 
   // =========================================================================
-  // ZONE S1: Metropolitan Residential & Transit District (SE East Basin)
+  // ZONE S1: Sprawling 150-Building Metropolitan District
   // =========================================================================
   const s1Group = new THREE.Group();
   s1Group.name = 'zone-S1';
   s1Group.userData.zoneId = 'S1';
   group.add(s1Group);
 
-  // Grand Central Civic Square & Park
-  const plaza = new THREE.Mesh(
-    new THREE.BoxGeometry(5.2, 0.08, 4.8),
-    new THREE.MeshStandardMaterial({ color: '#E4DBC6', map: stoneTex, roughness: 0.9 })
-  );
-  plaza.position.set(14.2, 0.28, 7.6);
+  const groundBase = 1.05;
+
+  // Grand Central Civic Park & Square (x: 26, z: 11)
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.16, 9.2), plasterMat);
+  plaza.position.set(29.5, groundBase + 0.06, 11.2);
   plaza.receiveShadow = true;
   plaza.userData.zoneId = 'S1';
   s1Group.add(plaza);
 
-  const centralLawn = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.05, 2.8), roofGreenMat);
-  centralLawn.position.set(14.2, 0.33, 7.6);
-  centralLawn.receiveShadow = true;
-  s1Group.add(centralLawn);
+  const lawn = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.1, 6.2), roofGreenMat);
+  lawn.position.set(29.5, groundBase + 0.14, 11.2);
+  lawn.receiveShadow = true;
+  s1Group.add(lawn);
 
-  // Cantilevered shade pavilion inside the park
-  const pavPost = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.35, 10), slateMat);
-  pavPost.position.set(14.2, 0.98, 7.6);
+  // Shade pavilion in central square
+  const pavPost = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 2.2, 10), slateMat);
+  pavPost.position.set(29.5, groundBase + 1.15, 11.2);
   pavPost.castShadow = true;
   s1Group.add(pavPost);
-
-  const pavRoof = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 2.1), terracottaMat);
-  pavRoof.position.set(14.2, 1.68, 7.6);
+  const pavRoof = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.2, 3.8), terracottaMat);
+  pavRoof.position.set(29.5, groundBase + 2.35, 11.2);
   pavRoof.rotation.y = Math.PI * 0.25;
   pavRoof.castShadow = true;
   s1Group.add(pavRoof);
 
-  // ~32 Architectural City Buildings (varied heights, footprints, roofs)
-  const rooftopBeds = [];
-  const mats = [facadeMatA, facadeMatB, facadeMatC];
-  const buildingSpecs = [
-    // West waterfront residential cluster (x: 8.4..12.4, z: 3.0..12.5)
-    [9.1, 3.6, 1.7, 2.6, 1.5, 1, 'green'],
-    [11.4, 3.4, 1.5, 3.5, 1.4, 0, 'terracotta'],
-    [8.9, 6.2, 1.8, 2.1, 1.7, 2, 'green'],
-    [11.3, 6.1, 1.4, 3.1, 1.6, 0, 'green'],
-    [9.0, 9.0, 1.7, 2.8, 1.5, 1, 'terracotta'],
-    [11.2, 9.2, 1.6, 2.2, 1.7, 2, 'green'],
-    [9.2, 11.9, 1.9, 1.8, 1.5, 2, 'green'],
-    [11.6, 12.1, 1.5, 2.4, 1.6, 1, 'terracotta'],
+  // 24 Hero Mid/High-Rise Skyline Towers flanking boulevard & civic square
+  const heroSpecs = [
+    [19.5, 5.8, 2.6, 5.4, 2.4, 0, 'green'],
+    [23.2, 5.6, 2.2, 7.6, 2.2, 0, 'terracotta'],
+    [29.8, 5.4, 2.8, 8.8, 2.4, 0, 'green'],
+    [33.8, 5.6, 2.5, 6.8, 2.3, 1, 'terracotta'],
+    [37.8, 5.8, 2.6, 9.5, 2.4, 0, 'green'],
+    [41.5, 5.6, 2.4, 5.9, 2.3, 1, 'green'],
 
-    // East mid-rise & civic tower blocks (x: 16.4..20.2, z: 2.8..12.5)
-    [17.0, 3.5, 1.8, 4.6, 1.6, 0, 'terracotta'],
-    [19.4, 3.6, 1.6, 3.4, 1.5, 1, 'green'],
-    [17.1, 6.3, 1.5, 4.1, 1.7, 0, 'green'],
-    [19.5, 6.5, 1.7, 2.9, 1.6, 2, 'terracotta'],
-    [17.2, 9.2, 1.9, 3.8, 1.5, 0, 'green'],
-    [19.5, 9.3, 1.6, 2.6, 1.6, 1, 'green'],
-    [17.0, 12.0, 1.6, 2.4, 1.7, 2, 'terracotta'],
-    [19.4, 12.1, 1.7, 2.0, 1.5, 2, 'green'],
+    [19.2, 10.2, 2.6, 4.4, 2.6, 1, 'green'],
+    [22.8, 10.5, 2.3, 6.6, 2.3, 0, 'terracotta'],
+    [36.8, 10.4, 2.5, 7.9, 2.5, 0, 'green'],
+    [41.2, 10.2, 2.8, 5.6, 2.4, 1, 'terracotta'],
 
-    // North-facing mixed-use strip along boulevard (z: -1.8..+0.0)
-    [8.8, -0.8, 1.9, 2.5, 1.5, 1, 'green'],
-    [11.3, -0.9, 1.7, 3.8, 1.4, 0, 'terracotta'],
-    [16.8, -0.8, 2.0, 4.2, 1.5, 0, 'green'],
-    [19.4, -0.9, 1.7, 2.9, 1.4, 1, 'green'],
+    [19.4, 15.6, 2.6, 4.9, 2.4, 1, 'terracotta'],
+    [22.9, 15.8, 2.4, 6.1, 2.4, 0, 'green'],
+    [29.5, 17.8, 3.0, 5.2, 2.2, 1, 'green'],
+    [34.0, 17.6, 2.6, 7.2, 2.4, 0, 'terracotta'],
+    [38.2, 15.8, 2.7, 6.2, 2.5, 0, 'green'],
+    [42.0, 16.0, 2.5, 4.8, 2.3, 2, 'green'],
 
-    // Low courtyard row-housing flanking inner park north & south
-    [14.2, 3.6, 2.2, 1.9, 1.3, 2, 'green'],
-    [14.2, 11.8, 2.4, 1.7, 1.3, 2, 'terracotta'],
+    [19.6, -2.5, 2.8, 6.2, 2.2, 0, 'green'],
+    [23.2, -2.8, 2.5, 8.2, 2.3, 0, 'terracotta'],
+    [29.8, -2.5, 2.9, 7.4, 2.4, 0, 'green'],
+    [33.8, -2.8, 2.4, 5.8, 2.2, 1, 'green'],
+    [37.8, -2.6, 2.7, 8.6, 2.3, 0, 'terracotta'],
+    [41.8, -2.8, 2.4, 6.4, 2.2, 1, 'green'],
 
-    // Additional low infill blocks between boulevard & campus (x: 8.6..19.4, z: -3.2..-2.6)
-    [9.4, -2.9, 1.4, 1.8, 1.1, 2, 'terracotta'],
-    [11.6, -3.0, 1.3, 2.3, 1.1, 1, 'green'],
-    [16.8, -3.0, 1.4, 2.6, 1.1, 0, 'green'],
-    [19.2, -3.0, 1.5, 1.9, 1.1, 2, 'terracotta'],
-
-    // Waterfront promenade low pavilions near tram west edge
-    [7.4, 5.2, 1.0, 1.1, 1.5, 2, 'green'],
-    [7.4, 9.8, 1.0, 1.2, 1.5, 2, 'terracotta'],
-
-    // Southern district civic annex overlooking estuary
-    [12.4, 14.0, 1.6, 1.6, 1.1, 1, 'green'],
-    [16.0, 14.0, 1.7, 1.9, 1.1, 0, 'terracotta'],
-    [18.8, 14.0, 1.3, 1.5, 1.1, 2, 'green'],
-    [9.8, 14.0, 1.4, 1.4, 1.1, 2, 'green']
+    [29.8, -7.2, 2.8, 4.6, 2.2, 2, 'terracotta'],
+    [34.2, -7.4, 2.6, 5.2, 2.2, 1, 'green']
   ];
 
-  for (const [bx, bz, w, h, d, mIdx, cap] of buildingSpecs) {
-    const baseY = bx >= 7.8 && bx <= 21.2 && bz >= 1.5 && bz <= 13.5 ? 0.26 : 0.14;
+  const mats = [facadeMatA, facadeMatB, facadeMatC];
+  const rooftopBeds = [];
+  for (const [bx, bz, w, h, d, mIdx, cap] of heroSpecs) {
+    const by = Math.max(groundBase, getTerrainHeight(bx, bz));
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats[mIdx]);
-    mesh.position.set(bx, baseY + h / 2, bz);
+    mesh.position.set(bx, by + h / 2, bz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.zoneId = 'S1';
     s1Group.add(mesh);
 
     const parapet = new THREE.Mesh(
-      new THREE.BoxGeometry(w + 0.08, 0.13, d + 0.08),
+      new THREE.BoxGeometry(w + 0.14, 0.22, d + 0.14),
       cap === 'terracotta' ? terracottaMat : plasterMat
     );
-    parapet.position.set(bx, baseY + h + 0.065, bz);
+    parapet.position.set(bx, by + h + 0.11, bz);
     parapet.castShadow = true;
     s1Group.add(parapet);
 
     if (cap === 'green') {
-      const bed = new THREE.Mesh(new THREE.BoxGeometry(w * 0.8, 0.22, d * 0.8), roofGreenMat);
-      bed.position.set(bx, baseY + h + 0.14, bz);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(w * 0.82, 0.34, d * 0.82), roofGreenMat);
+      bed.position.set(bx, by + h + 0.24, bz);
       bed.castShadow = true;
       s1Group.add(bed);
       rooftopBeds.push(bed);
     }
   }
 
-  // Minimalist canopied electric tram stations along the loop
-  const stationPositions = [
-    [6.4, 1.2, 0],
-    [21.7, 4.5, 0]
-  ];
-  for (const [sx, sz, rot] of stationPositions) {
+  // ~126 Instanced District & Suburban Buildings expanding outward into the foothills!
+  const rng = mulberry32(990150);
+  const subSpecs = [];
+  let guard = 0;
+  while (subSpecs.length < 126 && guard < 4000) {
+    guard++;
+    const tx = 14.5 + rng() * 47.0;
+    const tz = -11.5 + rng() * 34.0;
+    // Skip central park & hero downtown core
+    if (tx > 17.5 && tx < 44.0 && tz > 3.5 && tz < 19.5) continue;
+    if (tx > 17.5 && tx < 44.0 && tz > -9.2 && tz < -0.5) continue;
+    // Skip arterials & highway
+    if (Math.abs(tx - 26) < 2.6) continue;
+    if (Math.abs(tz - 2) < 2.8) continue;
+    if (Math.abs(tx - 46) < 2.4) continue;
+    // Skip river edge
+    if (tx < 14.8 && tz < -5) continue;
+    // Skip overlaps with already placed suburban blocks
+    let ok = true;
+    for (const o of subSpecs) {
+      if (Math.hypot(tx - o.x, tz - o.z) < 3.0) { ok = false; break; }
+    }
+    if (!ok) continue;
+
+    const ty = getTerrainHeight(tx, tz);
+    if (ty < 0.7) continue;
+    const w = 1.6 + rng() * 1.4;
+    const d = 1.6 + rng() * 1.4;
+    const h = 1.4 + rng() * (tx < 45 ? 3.2 : 1.9);
+    subSpecs.push({ x: tx, y: ty, z: tz, w, h, d, isTerra: rng() > 0.52 });
+  }
+
+  const subBodyGeo = new THREE.BoxGeometry(1, 1, 1);
+  subBodyGeo.translate(0, 0.5, 0);
+  const subRoofGeo = new THREE.BoxGeometry(1.06, 0.14, 1.06);
+  const subBodyInst = new THREE.InstancedMesh(subBodyGeo, facadeMatC, subSpecs.length);
+  const subTerraCount = subSpecs.filter((s) => s.isTerra).length;
+  const subGreenCount = subSpecs.length - subTerraCount;
+  const subTerraInst = new THREE.InstancedMesh(subRoofGeo, terracottaMat, subTerraCount);
+  const subGreenInst = new THREE.InstancedMesh(subRoofGeo, roofGreenMat, subGreenCount);
+
+  const dummy = new THREE.Object3D();
+  let ti = 0, gi = 0;
+  for (let i = 0; i < subSpecs.length; i++) {
+    const s = subSpecs[i];
+    dummy.position.set(s.x, s.y, s.z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(s.w, s.h, s.d);
+    dummy.updateMatrix();
+    subBodyInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(s.x, s.y + s.h + 0.06, s.z);
+    dummy.scale.set(s.w, 1, s.d);
+    dummy.updateMatrix();
+    if (s.isTerra) subTerraInst.setMatrixAt(ti++, dummy.matrix);
+    else subGreenInst.setMatrixAt(gi++, dummy.matrix);
+  }
+  for (const m of [subBodyInst, subTerraInst, subGreenInst]) {
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData.zoneId = 'S1';
+    s1Group.add(m);
+  }
+
+  // 3 Canopied Electric Rail Stations along the regional loop
+  for (const [sx, sz] of [[13.2, 6.0], [52.4, 4.0], [28.0, -33.2]]) {
+    const sy = Math.max(groundBase, getTerrainHeight(sx, sz));
     const st = new THREE.Group();
-    st.position.set(sx, 0.16, sz);
-    st.rotation.y = rot;
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 3.2), plasterMat);
+    st.position.set(sx, sy + 0.1, sz);
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.24, 5.2), plasterMat);
     plat.receiveShadow = true;
     st.add(plat);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.08, 2.8), terracottaMat);
-    roof.position.y = 0.92;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 4.6), terracottaMat);
+    roof.position.y = 1.45;
     roof.castShadow = true;
     st.add(roof);
-    for (const pz of [-1.0, 1.0]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.88, 6), slateMat);
-      col.position.set(0, 0.48, pz);
+    for (const pz of [-1.6, 1.6]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 6), slateMat);
+      col.position.set(0, 0.72, pz);
       st.add(col);
     }
     s1Group.add(st);
   }
 
-  // 2 Full 4-Car Electric Trams spaced 0.5 apart along the regional loop
+  // 3 Full 4-Car Electric Trains gliding smoothly around the 195-unit regional loop
   const tramBodyMat = new THREE.MeshStandardMaterial({ color: '#FAF7F0', roughness: 0.35, metalness: 0.12 });
   const tramStripeMat = new THREE.MeshStandardMaterial({ color: '#C45A34', roughness: 0.45 });
   const tramGlassMat = new THREE.MeshStandardMaterial({ color: '#2A3A3A', roughness: 0.2, metalness: 0.5 });
 
   const tramTrains = [];
-  for (let trainIdx = 0; trainIdx < 2; trainIdx++) {
+  for (let trainIdx = 0; trainIdx < 3; trainIdx++) {
     const cars = [];
     for (let i = 0; i < 4; i++) {
       const car = new THREE.Group();
-      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.96), tramBodyMat);
-      shell.position.y = 0.24;
+      const shell = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 1.55), tramBodyMat);
+      shell.position.y = 0.34;
       shell.castShadow = true;
       car.add(shell);
 
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.09, 0.92), tramStripeMat);
-      stripe.position.y = 0.16;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.14, 1.48), tramStripeMat);
+      stripe.position.y = 0.22;
       car.add(stripe);
 
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.435, 0.12, 0.82), tramGlassMat);
-      band.position.y = 0.3;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 1.32), tramGlassMat);
+      band.position.y = 0.44;
       car.add(band);
 
       s1Group.add(car);
       cars.push(car);
     }
-    tramTrains.push({ cars, offset: trainIdx * 0.5 });
+    tramTrains.push({ cars, offset: trainIdx / 3 });
   }
 
-  // Park & boulevard trees inside S1 responding to wellbeing
-  const s1Trees = [];
-  const s1TreePos = [
-    [13.0, 6.7], [15.4, 6.7], [13.0, 8.5], [15.4, 8.5],
-    [13.3, 4.9], [15.1, 4.9], [13.3, 10.3], [15.1, 10.3],
-    [10.2, 1.5], [12.4, 1.5], [16.2, 1.5], [18.4, 1.5]
-  ];
-  for (const [tx, tz] of s1TreePos) {
-    const t = new THREE.Group();
-    t.position.set(tx, 0.28, tz);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.48, 6), treeTrunkMat);
-    trunk.position.y = 0.24;
-    t.add(trunk);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), treeFoliageMat);
-    crown.position.y = 0.68;
-    crown.castShadow = true;
-    t.add(crown);
-    s1Group.add(t);
-    s1Trees.push(t);
-  }
-
-  addHitProxy(s1Group, 'S1', [15.0, 5.2, 16.0], [14.2, 2.2, 7.2]);
+  addHitProxy(s1Group, 'S1', [48, 12, 34], [34, 5, 8]);
 
   // =========================================================================
-  // ZONE S2: K3, Vocational & Health Campus (NE East Basin)
+  // ZONE S2: Regional K3, Vocational & Health Campus (NE Basin)
   // =========================================================================
   const s2Group = new THREE.Group();
   s2Group.name = 'zone-S2';
   s2Group.userData.zoneId = 'S2';
   group.add(s2Group);
 
-  // North Vocational Training Hall with sawtooth skylight roof
-  const northWing = new THREE.Mesh(new THREE.BoxGeometry(8.2, 2.0, 2.1), timberMat);
-  northWing.position.set(14.0, 1.14, -14.2);
-  northWing.castShadow = true;
-  northWing.receiveShadow = true;
-  northWing.userData.zoneId = 'S2';
-  s2Group.add(northWing);
+  const cBase = Math.max(groundBase, getTerrainHeight(28, -22));
 
-  for (let i = -3; i <= 3; i++) {
-    const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.72, 4), plasterMat);
+  // North Sawtooth Vocational Hall
+  const nWing = new THREE.Mesh(new THREE.BoxGeometry(15.5, 3.2, 3.6), timberMat);
+  nWing.position.set(28.0, cBase + 1.6, -28.0);
+  nWing.castShadow = true;
+  nWing.receiveShadow = true;
+  nWing.userData.zoneId = 'S2';
+  s2Group.add(nWing);
+
+  for (let i = -5; i <= 5; i++) {
+    const tooth = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.1, 4), plasterMat);
     tooth.rotation.y = Math.PI / 4;
-    tooth.scale.set(1.2, 0.85, 1.4);
-    tooth.position.set(14.0 + i * 1.12, 2.42, -14.2);
+    tooth.scale.set(1.2, 0.85, 1.6);
+    tooth.position.set(28.0 + i * 1.35, cBase + 3.6, -28.0);
     tooth.castShadow = true;
     s2Group.add(tooth);
   }
 
-  // West Safety & K3 Simulation Wing
-  const westWing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.65, 6.4), timberMat);
-  westWing.position.set(9.4, 0.96, -9.8);
-  westWing.castShadow = true;
-  westWing.receiveShadow = true;
-  westWing.userData.zoneId = 'S2';
-  s2Group.add(westWing);
+  // West Safety Simulation & East Health Clinic wings
+  const wWing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.8, 11.2), timberMat);
+  wWing.position.set(19.6, cBase + 1.4, -20.4);
+  wWing.castShadow = true;
+  wWing.receiveShadow = true;
+  wWing.userData.zoneId = 'S2';
+  s2Group.add(wWing);
 
-  // East Health & Community Clinic Wing
-  const eastWing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.85, 5.8), plasterMat);
-  eastWing.position.set(18.6, 1.06, -9.6);
-  eastWing.castShadow = true;
-  eastWing.receiveShadow = true;
-  eastWing.userData.zoneId = 'S2';
-  s2Group.add(eastWing);
+  const eWing = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.1, 10.6), plasterMat);
+  eWing.position.set(36.4, cBase + 1.55, -20.2);
+  eWing.castShadow = true;
+  eWing.receiveShadow = true;
+  eWing.userData.zoneId = 'S2';
+  s2Group.add(eWing);
 
-  // South Dialogue Pavilion with wide terracotta canopy
-  const southPav = new THREE.Mesh(new THREE.BoxGeometry(4.8, 1.25, 1.6), facadeMatC);
-  southPav.position.set(14.0, 0.76, -6.2);
-  southPav.castShadow = true;
-  southPav.receiveShadow = true;
-  southPav.userData.zoneId = 'S2';
-  s2Group.add(southPav);
+  // Additional research & dormitory annexes
+  const annex = new THREE.Mesh(new THREE.BoxGeometry(5.5, 2.4, 3.2), facadeMatB);
+  annex.position.set(42.5, cBase + 1.2, -24.0);
+  annex.castShadow = true;
+  s2Group.add(annex);
 
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 2.2), terracottaMat);
-  canopy.position.set(14.0, 1.48, -6.2);
+  // South Dialogue Pavilion with terracotta cantilever canopy
+  const sPav = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.0, 2.8), facadeMatC);
+  sPav.position.set(28.0, cBase + 1.0, -14.2);
+  sPav.castShadow = true;
+  sPav.userData.zoneId = 'S2';
+  s2Group.add(sPav);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(11.2, 0.24, 3.8), terracottaMat);
+  canopy.position.set(28.0, cBase + 2.25, -14.2);
   canopy.castShadow = true;
   s2Group.add(canopy);
 
-  // Central Sunken Civic Amphitheater inside campus courtyard
-  const amphiOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.24, 24), plasterMat);
-  amphiOuter.position.set(14.0, 0.26, -10.2);
-  amphiOuter.receiveShadow = true;
-  s2Group.add(amphiOuter);
+  // Central Sunken Amphitheater & Athletic Field
+  const amphi = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 0.35, 24), plasterMat);
+  amphi.position.set(28.0, cBase + 0.16, -21.2);
+  amphi.receiveShadow = true;
+  s2Group.add(amphi);
+  const amphiGreen = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.42, 24), roofGreenMat);
+  amphiGreen.position.set(28.0, cBase + 0.22, -21.2);
+  s2Group.add(amphiGreen);
 
-  const amphiStage = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.65, 0.3, 24), roofGreenMat);
-  amphiStage.position.set(14.0, 0.32, -10.2);
-  amphiStage.receiveShadow = true;
-  s2Group.add(amphiStage);
-
-  // Green recreation court behind campus
-  const court = new THREE.Mesh(
-    new THREE.BoxGeometry(3.8, 0.06, 2.2),
-    new THREE.MeshStandardMaterial({ color: '#457559', roughness: 0.85 })
-  );
-  court.position.set(14.0, 0.18, -11.9);
-  court.receiveShadow = true;
-  s2Group.add(court);
-
-  // Campus courtyard trees responding to wellbeing
-  const s2Trees = [];
-  const s2TreePos = [
-    [11.4, -12.0], [16.6, -12.0], [11.4, -8.4], [16.6, -8.4],
-    [11.2, -10.2], [16.8, -10.2], [12.4, -7.8], [15.6, -7.8]
-  ];
-  for (const [tx, tz] of s2TreePos) {
-    const t = new THREE.Group();
-    t.position.set(tx, 0.16, tz);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.56, 6), treeTrunkMat);
-    trunk.position.y = 0.28;
-    t.add(trunk);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), treeFoliageMat);
-    crown.position.y = 0.82;
-    crown.castShadow = true;
-    t.add(crown);
-    s2Group.add(t);
-    s2Trees.push(t);
-  }
-
-  addHitProxy(s2Group, 'S2', [13.5, 4.0, 12.0], [14.0, 1.8, -10.4]);
+  addHitProxy(s2Group, 'S2', [26, 7, 20], [29, 3, -21.5]);
 
   const tmpPos = new THREE.Vector3();
   const tmpTan = new THREE.Vector3();
@@ -354,18 +359,13 @@ export function buildSocialZones(tramCurve) {
       bed.visible = wellNorm > 0.1;
     }
 
-    const treeScale = THREE.MathUtils.lerp(0.3, 1.15, wellNorm);
-    for (const t of s1Trees) t.scale.set(treeScale, treeScale, treeScale);
-    for (const t of s2Trees) t.scale.set(treeScale, treeScale, treeScale);
-
-    const baseEmissive = lightingMode === 'golden' ? 0.34 : 0.06;
-    const targetEmissive = baseEmissive + wellNorm * 0.16;
+    const baseEmissive = lightingMode === 'golden' ? 0.36 : 0.06;
+    const targetEmissive = baseEmissive + wellNorm * 0.18;
     facadeMatA.emissiveIntensity = THREE.MathUtils.lerp(facadeMatA.emissiveIntensity, targetEmissive, dt * 2.5);
     facadeMatB.emissiveIntensity = facadeMatA.emissiveIntensity;
     facadeMatC.emissiveIntensity = facadeMatA.emissiveIntensity;
 
-    // 2 Regional 4-Car Electric Trams
-    const speed = 0.012 + mobNorm * 0.036;
+    const speed = 0.01 + mobNorm * 0.028;
     tramProgress = (tramProgress + dt * speed) % 1;
 
     for (const train of tramTrains) {
@@ -377,11 +377,11 @@ export function buildSocialZones(tramCurve) {
           (i === 2 && mobNorm > 0.5) ||
           (i === 3 && mobNorm > 0.78);
 
-        const u = (tramProgress + train.offset - i * 0.014 + 2) % 1;
+        const u = (tramProgress + train.offset - i * 0.011 + 2) % 1;
         tramCurve.getPointAt(u, tmpPos);
         tramCurve.getTangentAt(u, tmpTan);
-        car.position.set(tmpPos.x, 0.24, tmpPos.z);
-        lookTarget.set(tmpPos.x + tmpTan.x, 0.24, tmpPos.z + tmpTan.z);
+        car.position.set(tmpPos.x, tmpPos.y + 0.04, tmpPos.z);
+        lookTarget.set(tmpPos.x + tmpTan.x, tmpPos.y + 0.04, tmpPos.z + tmpTan.z);
         car.lookAt(lookTarget);
       }
     }

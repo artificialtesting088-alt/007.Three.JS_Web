@@ -7,8 +7,9 @@ import {
 import {
   riverCenterX,
   riverHalfWidth,
-  OFFSHORE_ISLETS,
-  getTerrainHeight
+  OFFSHORE_ISLANDS,
+  getTerrainHeight,
+  WATER_LEVEL
 } from './island.js';
 
 function mulberry32(seed) {
@@ -32,111 +33,95 @@ function addHitProxy(group, zoneId, size, offset) {
 }
 
 /**
- * Expanded 50×50 Environmental Zones:
- * - E1: Regional Energy Corridor (power complex + 4 stacks + 75 smoke sprites, BESS & H2 tanks,
- *       9 ridge wind turbines + 3 offshore bay wind turbines, 48-array solar park, transmission pylons)
- * - E2: 650-Tree Ecological Sanctuary & Watershed (conifers, broadleafs, mangroves on banks & islets,
- *       wetland retention terraces, canopy watchtower & timber boardwalk)
+ * Continental 240×240 Environmental Zones:
+ * - E1: Energy Corridor (6 stacks + 96 smoke sprites, 3 cooling towers, 18 BESS + 4 H2 tanks,
+ *       16 onshore mountain turbines + 8 offshore bay turbines, 120-array InstancedMesh solar park,
+ *       8 transmission pylons)
+ * - E2: 2,200+ Tree Ecological Sanctuary across continent & 9 offshore islands, wetlands & watchtower
  */
 export function buildEnvZones() {
   const group = new THREE.Group();
-  group.name = 'env-zones-50';
+  group.name = 'env-zones-240';
 
   const stoneTex = createStoneGrainTexture('#DFD9C8', 256, 3);
   const solarTex = createSolarCellTexture(256);
   const smokeTex = createSmokePuffTexture(128);
 
   // =========================================================================
-  // ZONE E1: Regional Energy Corridor (NW Highlands & Valley)
+  // ZONE E1: Continental Energy Corridor (NW Highlands & Solar Valley)
   // =========================================================================
   const e1Group = new THREE.Group();
   e1Group.name = 'zone-E1';
   e1Group.userData.zoneId = 'E1';
   group.add(e1Group);
 
-  const concreteMat = new THREE.MeshStandardMaterial({
-    color: '#CFC8B6',
-    map: stoneTex,
-    roughness: 0.9
-  });
-  const stackBandMat = new THREE.MeshStandardMaterial({
-    color: '#B85B3B',
-    roughness: 0.72
-  });
-  const steelMat = new THREE.MeshStandardMaterial({
-    color: '#465250',
-    roughness: 0.45,
-    metalness: 0.48
-  });
+  const concreteMat = new THREE.MeshStandardMaterial({ color: '#CFC8B6', map: stoneTex, roughness: 0.9 });
+  const stackBandMat = new THREE.MeshStandardMaterial({ color: '#B85B3B', roughness: 0.72 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: '#465250', roughness: 0.45, metalness: 0.48 });
 
-  // Main turbine hall & adjacent legacy industrial buildings
-  const hall1 = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.9, 3.2), concreteMat);
-  hall1.position.set(-10.2, 0.95, -7.8);
+  // Main turbine halls anchored at terrain height
+  const h1Y = getTerrainHeight(-24, -18);
+  const hall1 = new THREE.Mesh(new THREE.BoxGeometry(9.2, 3.2, 5.4), concreteMat);
+  hall1.position.set(-24, h1Y + 1.5, -18);
   hall1.castShadow = true;
   hall1.receiveShadow = true;
   hall1.userData.zoneId = 'E1';
   e1Group.add(hall1);
 
-  const hall2 = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.45, 2.5), concreteMat);
-  hall2.position.set(-10.8, 0.72, -11.4);
+  const h2Y = getTerrainHeight(-26, -26);
+  const hall2 = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.5, 4.4), concreteMat);
+  hall2.position.set(-26, h2Y + 1.15, -26);
   hall2.castShadow = true;
   hall2.receiveShadow = true;
   hall2.userData.zoneId = 'E1';
   e1Group.add(hall2);
 
-  for (let i = -2; i <= 2; i++) {
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.3, 2.8), steelMat);
-    cap.position.set(-10.2 + i * 1.0, 2.02, -7.8);
+  for (let i = -3; i <= 3; i++) {
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 4.6), steelMat);
+    cap.position.set(-24 + i * 1.25, h1Y + 3.25, -18);
     cap.castShadow = true;
     e1Group.add(cap);
   }
 
-  // Twin hyperbolic cooling domes
-  for (const [dx, dz] of [[-7.2, -11.8], [-5.2, -11.2]]) {
-    const tower = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.75, 1.15, 2.8, 18),
-      concreteMat
-    );
-    tower.position.set(dx, 1.4, dz);
+  // 3 Cooling Towers
+  for (const [cx, cz] of [[-17.5, -26.5], [-14.0, -24.5], [-16.5, -20.5]]) {
+    const cy = getTerrainHeight(cx, cz);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.95, 4.6, 18), concreteMat);
+    tower.position.set(cx, cy + 2.2, cz);
     tower.castShadow = true;
     tower.receiveShadow = true;
     tower.userData.zoneId = 'E1';
     e1Group.add(tower);
   }
 
-  // 4 Tall banded industrial smokestacks
+  // 6 Tall Banded Smokestacks
   const stackTops = [];
   const stackPositions = [
-    [-11.8, -8.5, 5.2],
-    [-10.4, -7.6, 4.7],
-    [-9.0, -8.2, 4.3],
-    [-11.1, -11.5, 3.8]
+    [-27.2, -19.2, 8.8, h1Y + 3.0],
+    [-25.0, -17.6, 8.2, h1Y + 3.0],
+    [-22.8, -18.8, 7.6, h1Y + 3.0],
+    [-20.8, -17.4, 7.1, h1Y + 3.0],
+    [-27.5, -26.2, 6.8, h2Y + 2.3],
+    [-24.8, -25.8, 6.4, h2Y + 2.3]
   ];
-  for (const [sx, sz, sh] of stackPositions) {
-    const baseY = sh > 4.0 ? 1.85 : 1.4;
-    const stack = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.42, sh, 16),
-      concreteMat
-    );
+  for (const [sx, sz, sh, baseY] of stackPositions) {
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.7, sh, 16), concreteMat);
     stack.position.set(sx, baseY + sh / 2, sz);
     stack.castShadow = true;
     stack.receiveShadow = true;
     stack.userData.zoneId = 'E1';
     e1Group.add(stack);
 
-    const band = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.275, 0.295, 0.36, 16),
-      stackBandMat
-    );
-    band.position.set(sx, baseY + sh * 0.78, sz);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.49, 0.55, 16), stackBandMat);
+    band.position.set(sx, baseY + sh * 0.8, sz);
     e1Group.add(band);
 
-    stackTops.push(new THREE.Vector3(sx, baseY + sh + 0.14, sz));
+    stackTops.push(new THREE.Vector3(sx, baseY + sh + 0.25, sz));
   }
 
-  // 75-sprite matte smoke pool rising from the 4 smokestacks
+  // 96-sprite matte smoke pool
   const smokePool = [];
-  const smokeCount = 75;
+  const smokeCount = 96;
   for (let i = 0; i < smokeCount; i++) {
     const sMat = new THREE.SpriteMaterial({
       map: smokeTex,
@@ -154,120 +139,100 @@ export function buildEnvZones() {
       origin,
       phase: i / smokeCount,
       driftAngle: (i * 1.37) % (Math.PI * 2),
-      speed: 0.18 + (i % 6) * 0.025
+      speed: 0.16 + (i % 6) * 0.025
     });
   }
 
-  // Clean Energy Storage (12 BESS containers + 3 green hydrogen spheres)
-  const batteryMat = new THREE.MeshStandardMaterial({
-    color: '#F2EFE6',
-    roughness: 0.55,
-    metalness: 0.12
-  });
-  const batteryAccentMat = new THREE.MeshStandardMaterial({
-    color: '#2D5A43',
-    roughness: 0.6
-  });
+  // Clean Energy Storage: 18 BESS containers + 4 Green H2 Spheres
+  const batteryMat = new THREE.MeshStandardMaterial({ color: '#F2EFE6', roughness: 0.55, metalness: 0.12 });
+  const batteryAccentMat = new THREE.MeshStandardMaterial({ color: '#2D5A43', roughness: 0.6 });
+  const h2Mat = new THREE.MeshStandardMaterial({ color: '#EAE6DA', roughness: 0.32, metalness: 0.25 });
   const cleanStorageGroup = new THREE.Group();
-  for (let r = 0; r < 2; r++) {
+  const bBaseY = getTerrainHeight(-28, -11);
+
+  for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 6; c++) {
-      const ux = -14.2 + c * 0.92;
-      const uz = -4.2 - r * 1.95;
-      const unit = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.72, 1.45), batteryMat);
-      unit.position.set(ux, 0.36, uz);
+      const ux = -33.5 + c * 1.65;
+      const uz = -12.5 + r * 2.4;
+      const unit = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.95), batteryMat);
+      unit.position.set(ux, bBaseY + 0.55, uz);
       unit.castShadow = true;
       unit.receiveShadow = true;
       unit.userData.zoneId = 'E1';
       cleanStorageGroup.add(unit);
 
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 1.1), batteryAccentMat);
-      strip.position.set(ux, 0.62, uz);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.12, 1.5), batteryAccentMat);
+      strip.position.set(ux, bBaseY + 0.96, uz);
       cleanStorageGroup.add(strip);
     }
   }
-  // 3 Green hydrogen spheres
-  const h2Mat = new THREE.MeshStandardMaterial({ color: '#EAE6DA', roughness: 0.32, metalness: 0.25 });
-  for (let i = 0; i < 3; i++) {
-    const sph = new THREE.Mesh(new THREE.SphereGeometry(0.68, 18, 14), h2Mat);
-    sph.position.set(-7.2, 0.72, -3.5 - i * 1.85);
+  for (let i = 0; i < 4; i++) {
+    const sx = -20.5;
+    const sz = -11.5 + i * 2.9;
+    const sph = new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 14), h2Mat);
+    sph.position.set(sx, getTerrainHeight(sx, sz) + 1.05, sz);
     sph.castShadow = true;
     cleanStorageGroup.add(sph);
   }
   e1Group.add(cleanStorageGroup);
 
-  // 12 Articulated Wind Turbines (9 onshore on NW mountain terraces + 3 offshore in bay)
-  const turbineMat = new THREE.MeshStandardMaterial({
-    color: '#F5F2EA',
-    roughness: 0.42,
-    metalness: 0.08
-  });
-  const hubAccentMat = new THREE.MeshStandardMaterial({
-    color: '#2D5A43',
-    roughness: 0.5
-  });
+  // 24 Articulated Wind Turbines (16 onshore mountain ridges + 8 offshore archipelago bay)
+  const turbineMat = new THREE.MeshStandardMaterial({ color: '#F5F2EA', roughness: 0.42, metalness: 0.08 });
+  const hubAccentMat = new THREE.MeshStandardMaterial({ color: '#2D5A43', roughness: 0.5 });
   const turbines = [];
   const turbineSpecs = [
-    // NW Highland Ridge (onshore)
-    { x: -19.2, z: -18.5, h: 5.4, scale: 1.05, phase: 0.0 },
-    { x: -20.5, z: -15.8, h: 5.0, scale: 0.98, phase: 1.1 },
-    { x: -16.8, z: -19.4, h: 4.9, scale: 0.96, phase: 2.3 },
-    { x: -17.4, z: -14.2, h: 4.7, scale: 0.92, phase: 3.1 },
-    { x: -14.6, z: -17.2, h: 4.8, scale: 0.92, phase: 0.7 },
-    { x: -22.2, z: -12.6, h: 4.5, scale: 0.88, phase: 2.8 },
-    { x: -19.0, z: -11.4, h: 4.4, scale: 0.86, phase: 4.1 },
-    { x: -13.0, z: -20.2, h: 4.6, scale: 0.9, phase: 1.6 },
-    { x: -21.8, z: -20.5, h: 5.2, scale: 1.0, phase: 5.0 },
-    // Offshore Monopile Array (southern bay water)
-    { x: -0.6, z: 16.5, h: 5.6, scale: 1.05, phase: 0.4, offshore: true },
-    { x: -3.2, z: 22.8, h: 5.6, scale: 1.05, phase: 2.1, offshore: true },
-    { x: 1.4, z: 23.4, h: 5.6, scale: 1.05, phase: 4.0, offshore: true }
+    // NW & Far-North mountain ridge array (16 onshore)
+    { x: -62, z: -48, h: 9.2 }, { x: -53, z: -56, h: 9.0 }, { x: -44, z: -46, h: 8.6 }, { x: -72, z: -38, h: 8.8 },
+    { x: -64, z: -32, h: 8.5 }, { x: -52, z: -34, h: 8.2 }, { x: -40, z: -34, h: 7.8 }, { x: -78, z: -22, h: 8.6 },
+    { x: -66, z: -18, h: 8.0 }, { x: -56, z: -22, h: 7.8 }, { x: -42, z: -22, h: 7.5 }, { x: -30, z: -48, h: 8.6 },
+    { x: -18, z: -64, h: 9.0 }, { x: -6, z: -72, h: 9.4 }, { x: 8, z: -70, h: 9.2 }, { x: 24, z: -68, h: 9.0 },
+    // Offshore monopile array in the southern coastal sea (8 offshore)
+    { x: -4, z: 48, h: 10.2, offshore: true }, { x: 8, z: 50, h: 10.2, offshore: true },
+    { x: 22, z: 52, h: 10.2, offshore: true }, { x: 34, z: 48, h: 10.2, offshore: true },
+    { x: -20, z: 58, h: 10.2, offshore: true }, { x: 6, z: 62, h: 10.2, offshore: true },
+    { x: 28, z: 64, h: 10.2, offshore: true }, { x: -40, z: 62, h: 10.2, offshore: true }
   ];
 
-  for (const spec of turbineSpecs) {
-    const baseY = spec.offshore ? -0.45 : getTerrainHeight(spec.x, spec.z);
+  for (let idx = 0; idx < turbineSpecs.length; idx++) {
+    const spec = turbineSpecs[idx];
+    const baseY = spec.offshore ? WATER_LEVEL : getTerrainHeight(spec.x, spec.z);
     const tGroup = new THREE.Group();
     tGroup.position.set(spec.x, baseY, spec.z);
     tGroup.rotation.y = Math.PI * 0.24;
 
     const pad = new THREE.Mesh(
-      new THREE.CylinderGeometry(spec.offshore ? 0.36 : 0.48, spec.offshore ? 0.42 : 0.58, spec.offshore ? 1.0 : 0.18, 14),
+      new THREE.CylinderGeometry(spec.offshore ? 0.55 : 0.72, spec.offshore ? 0.68 : 0.9, spec.offshore ? 2.2 : 0.4, 12),
       spec.offshore ? new THREE.MeshStandardMaterial({ color: '#D2A138', roughness: 0.5 }) : concreteMat
     );
-    pad.position.y = spec.offshore ? -0.15 : 0.09;
+    pad.position.y = spec.offshore ? -0.35 : 0.15;
     pad.receiveShadow = true;
     tGroup.add(pad);
 
-    const mast = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.1, 0.22, spec.h, 12),
-      turbineMat
-    );
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.36, spec.h, 10), turbineMat);
     mast.position.y = spec.h / 2 + 0.1;
     mast.castShadow = true;
     mast.userData.zoneId = 'E1';
     tGroup.add(mast);
 
-    const nacelle = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.78), turbineMat);
-    nacelle.position.set(0, spec.h + 0.12, -0.08);
+    const nacelle = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 1.3), turbineMat);
+    nacelle.position.set(0, spec.h + 0.15, -0.14);
     nacelle.castShadow = true;
     tGroup.add(nacelle);
 
     const rotor = new THREE.Group();
-    rotor.position.set(0, spec.h + 0.12, 0.34);
-    rotor.rotation.z = spec.phase;
+    rotor.position.set(0, spec.h + 0.15, 0.56);
+    rotor.rotation.z = idx * 0.87;
 
-    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 10), hubAccentMat);
+    const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.56, 10), hubAccentMat);
     spinner.rotation.x = Math.PI / 2;
-    spinner.position.z = 0.1;
+    spinner.position.z = 0.16;
     rotor.add(spinner);
 
     for (let b = 0; b < 3; b++) {
       const bladePivot = new THREE.Group();
       bladePivot.rotation.z = (b * Math.PI * 2) / 3;
-      const blade = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 2.05 * spec.scale, 0.04),
-        turbineMat
-      );
-      blade.position.y = 1.02 * spec.scale;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.55, 0.06), turbineMat);
+      blade.position.y = 1.78;
       blade.rotation.y = 0.18;
       blade.castShadow = true;
       bladePivot.add(blade);
@@ -279,108 +244,97 @@ export function buildEnvZones() {
     turbines.push(rotor);
   }
 
-  // Utility-Scale Solar Photovoltaic Park (48 tilted panel arrays — 6 rows × 8 cols)
-  const solarPanelMat = new THREE.MeshStandardMaterial({
-    map: solarTex,
-    roughness: 0.28,
-    metalness: 0.35
-  });
-  const solarPanels = [];
-  const solarGeo = new THREE.BoxGeometry(1.55, 0.055, 0.92);
-  const standGeo = new THREE.CylinderGeometry(0.04, 0.048, 0.42, 6);
-
-  for (let row = 0; row < 6; row++) {
-    for (let col = 0; col < 8; col++) {
-      const px = -22.2 + col * 1.82;
-      const pz = -1.2 - row * 1.28;
-      if (px > -7.8) continue;
+  // 120-Array Utility-Scale Solar Park (InstancedMesh — only 2 draw calls!)
+  const solarRows = 10;
+  const solarCols = 12;
+  const solarTotal = solarRows * solarCols;
+  const solarSpecs = [];
+  for (let r = 0; r < solarRows; r++) {
+    for (let c = 0; c < solarCols; c++) {
+      const px = -56 + c * 2.75;
+      const pz = -9.5 + r * 1.9;
       const py = getTerrainHeight(px, pz);
-
-      const holder = new THREE.Group();
-      holder.position.set(px, py + 0.02, pz);
-
-      const stand = new THREE.Mesh(standGeo, steelMat);
-      stand.position.y = 0.2;
-      holder.add(stand);
-
-      const panel = new THREE.Mesh(solarGeo, solarPanelMat);
-      panel.position.y = 0.42;
-      panel.rotation.x = 0.42;
-      panel.castShadow = true;
-      panel.receiveShadow = true;
-      panel.userData.zoneId = 'E1';
-      holder.add(panel);
-
-      e1Group.add(holder);
-      solarPanels.push({ holder, threshold: (row * 8 + col) / 56 });
+      solarSpecs.push({ x: px, y: py, z: pz, threshold: (r * solarCols + c) / (solarTotal * 1.15) });
     }
   }
+  const sStandGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.72, 6);
+  sStandGeo.translate(0, 0.36, 0);
+  const sPanelGeo = new THREE.BoxGeometry(2.35, 0.08, 1.38);
+  sPanelGeo.rotateX(0.42);
+  sPanelGeo.translate(0, 0.76, 0);
 
-  // 4 High-voltage transmission pylons carrying power toward the central basin
-  const pylonPts = [
-    new THREE.Vector3(-8.2, 0.0, -5.0),
-    new THREE.Vector3(-6.2, 0.0, -2.5),
-    new THREE.Vector3(-4.5, 0.0, 0.2),
-    new THREE.Vector3(-3.8, 0.0, 2.8)
+  const solarPanelMat = new THREE.MeshStandardMaterial({ map: solarTex, roughness: 0.28, metalness: 0.35 });
+  const solarStandsInst = new THREE.InstancedMesh(sStandGeo, steelMat, solarTotal);
+  const solarPanelsInst = new THREE.InstancedMesh(sPanelGeo, solarPanelMat, solarTotal);
+  solarPanelsInst.castShadow = true;
+  solarPanelsInst.receiveShadow = true;
+  solarPanelsInst.userData.zoneId = 'E1';
+  e1Group.add(solarStandsInst);
+  e1Group.add(solarPanelsInst);
+
+  // 8 High-Voltage Transmission Pylons running toward the bridge & east basin
+  const pylonCoords = [
+    [-46, -24], [-36, -16], [-26, -10], [-18, -5],
+    [-12, -1], [-8, 6], [10, 6], [18, 8]
   ];
-  const lineMat = new THREE.LineBasicMaterial({ color: '#465250', transparent: true, opacity: 0.5 });
-  for (let i = 0; i < pylonPts.length; i++) {
-    const pt = pylonPts[i];
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 3.2, 4), steelMat);
-    mast.position.set(pt.x, 1.6, pt.z);
+  const lineMat = new THREE.LineBasicMaterial({ color: '#465250', transparent: true, opacity: 0.52 });
+  for (let i = 0; i < pylonCoords.length; i++) {
+    const [px, pz] = pylonCoords[i];
+    const py = Math.max(WATER_LEVEL + 0.5, getTerrainHeight(px, pz));
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.38, 6.2, 4), steelMat);
+    mast.position.set(px, py + 3.0, pz);
     mast.castShadow = true;
     e1Group.add(mast);
 
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.08), steelMat);
-    arm.position.set(pt.x, 2.9, pt.z);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.14), steelMat);
+    arm.position.set(px, py + 5.6, pz);
     e1Group.add(arm);
 
-    if (i < pylonPts.length - 1) {
-      const next = pylonPts[i + 1];
-      for (const ox of [-0.55, 0.55]) {
+    if (i < pylonCoords.length - 1) {
+      const [nx, nz] = pylonCoords[i + 1];
+      const ny = Math.max(WATER_LEVEL + 0.5, getTerrainHeight(nx, nz));
+      for (const ox of [-1.05, 1.05]) {
         const c = new THREE.QuadraticBezierCurve3(
-          new THREE.Vector3(pt.x + ox, 2.9, pt.z),
-          new THREE.Vector3((pt.x + next.x) * 0.5 + ox, 2.45, (pt.z + next.z) * 0.5),
-          new THREE.Vector3(next.x + ox, 2.9, next.z)
+          new THREE.Vector3(px + ox, py + 5.6, pz),
+          new THREE.Vector3((px + nx) * 0.5 + ox, Math.min(py, ny) + 4.4, (pz + nz) * 0.5),
+          new THREE.Vector3(nx + ox, ny + 5.6, nz)
         );
-        const geo = new THREE.BufferGeometry().setFromPoints(c.getPoints(12));
-        e1Group.add(new THREE.Line(geo, lineMat));
+        e1Group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(c.getPoints(12)), lineMat));
       }
     }
   }
 
-  addHitProxy(e1Group, 'E1', [18.5, 8.0, 19.0], [-14.0, 3.8, -11.5]);
+  addHitProxy(e1Group, 'E1', [46, 16, 42], [-34, 8, -24]);
 
   // =========================================================================
-  // ZONE E2: 650-Tree Ecological Sanctuary & Watershed
+  // ZONE E2: 2,200+ Tree Continental Sanctuary & Archipelago Mangroves
   // =========================================================================
   const e2Group = new THREE.Group();
   e2Group.name = 'zone-E2';
   e2Group.userData.zoneId = 'E2';
   group.add(e2Group);
 
-  const rng = mulberry32(202607);
+  const rng = mulberry32(2026240);
 
-  // Exclusion helper so trees never clip into buildings, solar park, roads, or river
   function isClearForLandTree(x, z) {
-    if (x < -23.8 || x > 23.8 || z < -23.8 || z > 23.8) return false;
-    const rx = riverCenterX(z);
-    const hw = riverHalfWidth(z);
-    if (Math.abs(x - rx) < hw + 0.75) return false;
-    // West solar park & thermal plant exclusion
-    if (x >= -23.2 && x <= -5.0 && z >= -13.5 && z <= 0.2) return false;
-    // NW turbine tight pads exclusion
+    if (x < -108 || x > 108 || z < -108 || z > 108) return false;
+    const h = getTerrainHeight(x, z);
+    if (h < 0.62) return false;
+    // Solar valley & thermal plant exclusion
+    if (x >= -59 && x <= -12 && z >= -30 && z <= 10.5) return false;
+    // Highway E-W (z = 2)
+    if (Math.abs(z - 2) < 3.0 && x > -34 && x < 62) return false;
+    // East Metro & K3 Campus urban basin exclusion
+    if (x >= 11 && x <= 63 && z >= -35 && z <= 25) return false;
+    // Port peninsula exclusion
+    if (x >= 14 && x <= 44 && z >= 27 && z <= 47) return false;
+    // North Governance Delta Island pad
+    const g1x = riverCenterX(-22);
+    if (Math.hypot(x - g1x, z + 22) < 8.5) return false;
+    // Onshore wind turbine pads
     for (const ts of turbineSpecs) {
-      if (!ts.offshore && Math.hypot(x - ts.x, z - ts.z) < 1.55) return false;
+      if (!ts.offshore && Math.hypot(x - ts.x, z - ts.z) < 3.0) return false;
     }
-    // Cross highways & bridges
-    if (Math.abs(z - 1.5) < 1.6 && x > -15.5 && x < 21.0) return false;
-    if (Math.abs(z - 7.8) < 1.5 && Math.abs(x - rx) < hw + 3.5) return false;
-    if (Math.abs(z + 11.5) < 1.6 && Math.abs(x - rx) < hw + 5.0) return false;
-    // East metro dense buildings & roads exclusion
-    if (x >= 5.2 && x <= 23.0 && z >= -18.5 && z <= 16.0) return false;
-    // South port quay exclusion
-    if (x >= 3.0 && x <= 16.5 && z >= 15.0 && z <= 24.5) return false;
     return true;
   }
 
@@ -388,108 +342,95 @@ export function buildEnvZones() {
   const broadleafSpecs = [];
   const mangroveSpecs = [];
 
-  // 1. ~310 Tiered Highland Conifers (SW forest hills + NW upper slopes + northern fringe)
+  // ~1,100 Highland Conifers (spread across entire continent's hills & mountains!)
   let guard = 0;
-  while (coniferSpecs.length < 310 && guard < 3500) {
+  while (coniferSpecs.length < 1100 && guard < 12000) {
     guard++;
-    const pick = rng();
-    let tx, tz;
-    if (pick < 0.62) {
-      tx = -23.5 + rng() * 19.5;
-      tz = 3.2 + rng() * 19.5;
-    } else if (pick < 0.9) {
-      tx = -23.5 + rng() * 18.0;
-      tz = -23.5 + rng() * 12.0;
-    } else {
-      tx = 6.0 + rng() * 17.0;
-      tz = -23.5 + rng() * 5.0;
-    }
+    const tx = -104 + rng() * 208;
+    const tz = -100 + rng() * 145;
     if (!isClearForLandTree(tx, tz)) continue;
+    const h = getTerrainHeight(tx, tz);
+    // Favor hills, SW valley, far-north & east backdrop ridges
+    if (h < 1.35 && rng() < 0.45) continue;
     coniferSpecs.push({
       x: tx,
-      y: getTerrainHeight(tx, tz),
+      y: h - 0.08,
       z: tz,
-      scale: 0.78 + rng() * 0.85,
+      scale: 0.9 + rng() * 1.4,
       rot: rng() * Math.PI * 2,
-      threshold: rng() * 0.82
+      threshold: rng() * 0.84
     });
   }
 
-  // 2. ~210 Broadleaf Trees (SW lower valley + East river park belt + outer southern peninsula)
+  // ~750 Broadleaf Trees (valleys, foothills, riverfront green belts, eastern parks)
   guard = 0;
-  while (broadleafSpecs.length < 210 && guard < 3500) {
+  while (broadleafSpecs.length < 750 && guard < 10000) {
     guard++;
-    const pick = rng();
-    let tx, tz;
-    if (pick < 0.65) {
-      tx = -22.5 + rng() * 18.5;
-      tz = 3.2 + rng() * 17.0;
-    } else if (pick < 0.85) {
-      // Lush eastern riverfront green belt
-      tz = -22.0 + rng() * 35.0;
-      const rx = riverCenterX(tz);
-      const hw = riverHalfWidth(tz);
-      tx = rx + hw + 0.95 + rng() * 1.4;
-      if (tx > 5.4) continue;
-    } else {
-      tx = 16.5 + rng() * 7.0;
-      tz = 16.8 + rng() * 6.5;
-    }
+    const tx = -98 + rng() * 196;
+    const tz = -88 + rng() * 130;
     if (!isClearForLandTree(tx, tz)) continue;
+    const h = getTerrainHeight(tx, tz);
+    if (h > 7.5 && rng() < 0.7) continue;
     broadleafSpecs.push({
       x: tx,
-      y: getTerrainHeight(tx, tz),
+      y: h - 0.08,
       z: tz,
-      scale: 0.82 + rng() * 0.88,
+      scale: 0.95 + rng() * 1.35,
       rot: rng() * Math.PI * 2,
       threshold: rng() * 0.85
     });
   }
 
-  // 3. ~130 Coastal Mangroves (west riverbank corridor + 3 offshore islets)
-  for (let i = 0; i < 65; i++) {
-    const tz = 3.5 + rng() * 20.0;
+  // ~350 Coastal Mangroves across estuary banks & all 9 offshore archipelago islands
+  guard = 0;
+  while (mangroveSpecs.length < 160 && guard < 3000) {
+    guard++;
+    const tz = 8 + rng() * 34;
     const rx = riverCenterX(tz);
     const hw = riverHalfWidth(tz);
-    const tx = rx - hw - 0.15 - rng() * 1.35;
-    if (tx < -23.5) continue;
+    const side = rng() < 0.75 ? -1 : 1;
+    const tx = rx + side * (hw + 0.6 + rng() * 4.5);
+    const h = getTerrainHeight(tx, tz);
+    if (h < -0.1 || h > 1.8) continue;
+    if (tx > 14 && tz > 26) continue;
     mangroveSpecs.push({
       x: tx,
-      y: -0.08,
+      y: Math.max(WATER_LEVEL - 0.05, h - 0.06),
       z: tz,
-      scale: 0.75 + rng() * 0.55,
+      scale: 0.85 + rng() * 0.9,
       rot: rng() * Math.PI * 2,
-      threshold: (i / 65) * 0.78
+      threshold: rng() * 0.8
     });
   }
-  for (let i = 0; i < 65; i++) {
-    const isl = OFFSHORE_ISLETS[i % OFFSHORE_ISLETS.length];
+  for (let i = 0; i < 190; i++) {
+    const isl = OFFSHORE_ISLANDS[i % OFFSHORE_ISLANDS.length];
     const ang = rng() * Math.PI * 2;
-    const rad = Math.sqrt(rng()) * 0.86;
+    const rad = Math.sqrt(rng()) * 0.92;
     const tx = isl.x + Math.cos(ang) * isl.rx * rad;
     const tz = isl.z + Math.sin(ang) * isl.rz * rad;
+    const ty = getTerrainHeight(tx, tz);
+    if (ty < 0.05) continue;
     mangroveSpecs.push({
       x: tx,
-      y: isl.h - 0.05,
+      y: ty - 0.06,
       z: tz,
-      scale: 0.65 + rng() * 0.55,
+      scale: 0.8 + rng() * 0.9,
       rot: rng() * Math.PI * 2,
       threshold: rng() * 0.82
     });
   }
 
-  // Build InstancedMesh for Conifers
   const trunkMat = new THREE.MeshStandardMaterial({ color: '#6E5542', roughness: 0.92 });
   const coniferLeafMat = new THREE.MeshStandardMaterial({ color: '#2F6246', roughness: 0.86 });
   const broadleafMat = new THREE.MeshStandardMaterial({ color: '#4A7A4F', roughness: 0.86 });
   const mangroveMat = new THREE.MeshStandardMaterial({ color: '#396A55', roughness: 0.84 });
 
-  const cTrunkGeo = new THREE.CylinderGeometry(0.06, 0.1, 0.72, 6);
-  cTrunkGeo.translate(0, 0.36, 0);
-  const cCone1Geo = new THREE.ConeGeometry(0.46, 1.05, 7);
-  cCone1Geo.translate(0, 0.86, 0);
-  const cCone2Geo = new THREE.ConeGeometry(0.32, 0.85, 7);
-  cCone2Geo.translate(0, 1.38, 0);
+  const cTrunkGeo = new THREE.CylinderGeometry(0.08, 0.14, 0.95, 5);
+  cTrunkGeo.translate(0, 0.47, 0);
+  const cCone1Geo = new THREE.ConeGeometry(0.66, 1.45, 6);
+  cCone1Geo.translate(0, 1.15, 0);
+  const cCone2Geo = new THREE.ConeGeometry(0.46, 1.15, 6);
+  cCone2Geo.translate(0, 1.85, 0);
 
   const coniferTrunks = new THREE.InstancedMesh(cTrunkGeo, trunkMat, coniferSpecs.length);
   const coniferLow = new THREE.InstancedMesh(cCone1Geo, coniferLeafMat, coniferSpecs.length);
@@ -501,9 +442,8 @@ export function buildEnvZones() {
     e2Group.add(m);
   }
 
-  // Build InstancedMesh for Broadleafs
-  const bCrownGeo = new THREE.DodecahedronGeometry(0.48, 0);
-  bCrownGeo.translate(0, 1.02, 0);
+  const bCrownGeo = new THREE.DodecahedronGeometry(0.66, 0);
+  bCrownGeo.translate(0, 1.35, 0);
   const broadleafTrunks = new THREE.InstancedMesh(cTrunkGeo, trunkMat, broadleafSpecs.length);
   const broadleafCrowns = new THREE.InstancedMesh(bCrownGeo, broadleafMat, broadleafSpecs.length);
   for (const m of [broadleafTrunks, broadleafCrowns]) {
@@ -513,12 +453,11 @@ export function buildEnvZones() {
     e2Group.add(m);
   }
 
-  // Build InstancedMesh for Mangroves
-  const mCrownGeo = new THREE.DodecahedronGeometry(0.38, 0);
+  const mCrownGeo = new THREE.DodecahedronGeometry(0.54, 0);
   mCrownGeo.scale(1.25, 0.78, 1.25);
-  mCrownGeo.translate(0, 0.56, 0);
-  const mTrunkGeo = new THREE.CylinderGeometry(0.05, 0.14, 0.48, 6);
-  mTrunkGeo.translate(0, 0.24, 0);
+  mCrownGeo.translate(0, 0.78, 0);
+  const mTrunkGeo = new THREE.CylinderGeometry(0.08, 0.2, 0.65, 5);
+  mTrunkGeo.translate(0, 0.32, 0);
   const mangroveTrunks = new THREE.InstancedMesh(mTrunkGeo, trunkMat, mangroveSpecs.length);
   const mangroveCrowns = new THREE.InstancedMesh(mCrownGeo, mangroveMat, mangroveSpecs.length);
   for (const m of [mangroveTrunks, mangroveCrowns]) {
@@ -528,57 +467,56 @@ export function buildEnvZones() {
     e2Group.add(m);
   }
 
-  // Ecological Observatory Watchtower & Timber Boardwalk along the estuary
+  // Ecological Watchtower & Boardwalk overlooking the mangrove delta
   const boardMat = new THREE.MeshStandardMaterial({ color: '#9D734E', roughness: 0.8 });
-  const bwX = riverCenterX(12.5) - riverHalfWidth(12.5) + 0.3;
-  const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 7.6), boardMat);
-  boardwalk.position.set(bwX - 0.5, 0.18, 12.2);
-  boardwalk.rotation.y = -0.22;
-  boardwalk.castShadow = true;
-  boardwalk.receiveShadow = true;
-  e2Group.add(boardwalk);
-
-  // Canopy research tower overlooking the bay
-  const towerX = -10.8;
-  const towerZ = 14.5;
+  const towerX = -24;
+  const towerZ = 22;
   const towerY = getTerrainHeight(towerX, towerZ);
-  const researchTower = new THREE.Group();
-  researchTower.position.set(towerX, towerY, towerZ);
-  for (const ox of [-0.55, 0.55]) {
-    for (const oz of [-0.55, 0.55]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6), steelMat);
-      leg.position.set(ox, 1.8, oz);
+  const watchtower = new THREE.Group();
+  watchtower.position.set(towerX, towerY, towerZ);
+  for (const ox of [-0.9, 0.9]) {
+    for (const oz of [-0.9, 0.9]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 5.8, 6), steelMat);
+      leg.position.set(ox, 2.9, oz);
       leg.castShadow = true;
-      researchTower.add(leg);
+      watchtower.add(leg);
     }
   }
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.16, 1.75), boardMat);
-  deck.position.y = 3.2;
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.24, 2.9), boardMat);
+  deck.position.y = 5.2;
   deck.castShadow = true;
-  researchTower.add(deck);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.12, 1.95), batteryAccentMat);
-  roof.position.y = 4.35;
+  watchtower.add(deck);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 3.2), batteryAccentMat);
+  roof.position.y = 7.0;
   roof.castShadow = true;
-  researchTower.add(roof);
-  e2Group.add(researchTower);
+  watchtower.add(roof);
+  e2Group.add(watchtower);
 
-  // Stepped Wetland Retention Basins near river
+  // Coastal boardwalk running toward estuary mouth
+  const boardwalk = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.22, 16), boardMat);
+  boardwalk.position.set(-14.5, 0.95, 29.5);
+  boardwalk.rotation.y = -0.3;
+  boardwalk.castShadow = true;
+  e2Group.add(boardwalk);
+
+  // Stepped Wetland Retention Basins
   const basinRimMat = new THREE.MeshStandardMaterial({ color: '#CFC8B6', roughness: 0.88 });
   const basinWaterMat = new THREE.MeshStandardMaterial({ color: '#2F837C', roughness: 0.25, metalness: 0.15 });
-  for (let i = 0; i < 3; i++) {
-    const bx = -8.2 - i * 1.4;
-    const bz = 5.4 + i * 1.5;
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.22, 1.35), basinRimMat);
-    rim.position.set(bx, 0.11, bz);
+  for (let i = 0; i < 4; i++) {
+    const bx = -17.5 - i * 2.5;
+    const bz = 11.0 + i * 2.8;
+    const by = getTerrainHeight(bx, bz);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.4, 2.4), basinRimMat);
+    rim.position.set(bx, by + 0.12, bz);
     rim.receiveShadow = true;
     e2Group.add(rim);
 
-    const pool = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.06, 1.05), basinWaterMat);
-    pool.position.set(bx, 0.21, bz);
+    const pool = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.12, 1.9), basinWaterMat);
+    pool.position.set(bx, by + 0.28, bz);
     e2Group.add(pool);
   }
 
-  addHitProxy(e2Group, 'E2', [19.0, 5.2, 20.0], [-14.0, 2.2, 13.0]);
+  addHitProxy(e2Group, 'E2', [42, 10, 36], [-28, 4, 22]);
 
   const dummy = new THREE.Object3D();
   const dryLeaf = new THREE.Color('#8E825B');
@@ -597,33 +535,38 @@ export function buildEnvZones() {
     currentRenew = THREE.MathUtils.lerp(currentRenew, targetRenew, Math.min(1, dt * 3.5));
     currentRest = THREE.MathUtils.lerp(currentRest, targetRest, Math.min(1, dt * 3.0));
 
-    // Spin all 12 wind turbines proportional to renewable mix
     const spinSpeed = 0.25 + currentRenew * 2.85;
     for (let i = 0; i < turbines.length; i++) {
       turbines[i].rotation.z -= spinSpeed * dt * (1 + (i % 5) * 0.05);
     }
 
-    // Deploy 48 solar terrace arrays
-    for (const sp of solarPanels) {
-      const factor = THREE.MathUtils.clamp((currentRenew - sp.threshold) / 0.22, 0.02, 1);
-      sp.holder.scale.set(factor, factor, factor);
-      sp.holder.visible = factor > 0.05;
+    // Update 120 instanced solar panels
+    for (let i = 0; i < solarSpecs.length; i++) {
+      const sp = solarSpecs[i];
+      const f = THREE.MathUtils.clamp((currentRenew - sp.threshold) / 0.2, 0.01, 1);
+      dummy.position.set(sp.x, sp.y, sp.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(f, f, f);
+      dummy.updateMatrix();
+      solarStandsInst.setMatrixAt(i, dummy.matrix);
+      solarPanelsInst.setMatrixAt(i, dummy.matrix);
     }
+    solarStandsInst.instanceMatrix.needsUpdate = true;
+    solarPanelsInst.instanceMatrix.needsUpdate = true;
 
-    // Clean storage (BESS + H2) scales with renewable mix
     cleanStorageGroup.scale.y = THREE.MathUtils.lerp(0.24, 1.05, currentRenew);
 
-    // Smoke sprites from 4 stacks
+    // 96 smoke sprites
     const pollution = 1 - currentRenew;
     for (const p of smokePool) {
       p.phase = (p.phase + dt * p.speed * (0.55 + pollution * 0.85)) % 1;
       const t = p.phase;
-      const rise = t * (1.8 + pollution * 5.8);
-      const driftX = Math.sin(time * 0.55 + p.driftAngle) * 0.35 + t * (1.2 + pollution * 2.4);
-      const driftZ = Math.cos(time * 0.45 + p.driftAngle) * 0.28 - t * 0.8;
+      const rise = t * (3.2 + pollution * 10.5);
+      const driftX = Math.sin(time * 0.5 + p.driftAngle) * 0.75 + t * (2.4 + pollution * 4.5);
+      const driftZ = Math.cos(time * 0.42 + p.driftAngle) * 0.55 - t * 1.4;
 
       p.sprite.position.set(p.origin.x + driftX, p.origin.y + rise, p.origin.z + driftZ);
-      const s = 0.6 + t * (1.6 + pollution * 2.4);
+      const s = 1.2 + t * (3.0 + pollution * 4.2);
       p.sprite.scale.set(s, s, 1);
 
       const envelope = Math.sin(t * Math.PI);
@@ -631,21 +574,19 @@ export function buildEnvZones() {
       p.sprite.material.color.copy(smokeClean).lerp(smokeDirty, pollution);
     }
 
-    // Update foliage colors
     const leafMix = THREE.MathUtils.smoothstep(currentRest, 0.08, 0.92);
     coniferLeafMat.color.copy(dryLeaf).lerp(lushPine, leafMix);
     broadleafMat.color.copy(dryLeaf).lerp(lushBroad, leafMix);
     mangroveMat.color.copy(dryLeaf).lerp(lushMang, leafMix);
     basinWaterMat.color.copy(dryLeaf).lerp(new THREE.Color('#2B8A82'), leafMix);
 
-    // Update instanced conifers
     for (let i = 0; i < coniferSpecs.length; i++) {
       const spec = coniferSpecs[i];
       const g = THREE.MathUtils.clamp((currentRest * 1.18 - spec.threshold) / 0.26, 0.0, 1.0);
       const e = g * g * (3 - 2 * g);
       const s = spec.scale * e;
       dummy.position.set(spec.x, spec.y, spec.z);
-      dummy.rotation.set(0, spec.rot, Math.sin(time * 0.75 + i) * 0.015 * e);
+      dummy.rotation.set(0, spec.rot, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       coniferTrunks.setMatrixAt(i, dummy.matrix);
@@ -656,14 +597,13 @@ export function buildEnvZones() {
     coniferLow.instanceMatrix.needsUpdate = true;
     coniferHigh.instanceMatrix.needsUpdate = true;
 
-    // Update instanced broadleafs
     for (let i = 0; i < broadleafSpecs.length; i++) {
       const spec = broadleafSpecs[i];
       const g = THREE.MathUtils.clamp((currentRest * 1.18 - spec.threshold) / 0.26, 0.0, 1.0);
       const e = g * g * (3 - 2 * g);
       const s = spec.scale * e;
       dummy.position.set(spec.x, spec.y, spec.z);
-      dummy.rotation.set(0, spec.rot, Math.cos(time * 0.7 + i) * 0.014 * e);
+      dummy.rotation.set(0, spec.rot, 0);
       dummy.scale.set(s, s, s);
       dummy.updateMatrix();
       broadleafTrunks.setMatrixAt(i, dummy.matrix);
@@ -672,11 +612,10 @@ export function buildEnvZones() {
     broadleafTrunks.instanceMatrix.needsUpdate = true;
     broadleafCrowns.instanceMatrix.needsUpdate = true;
 
-    // Update instanced mangroves (minimum small root cluster even at low restoration)
     for (let i = 0; i < mangroveSpecs.length; i++) {
       const spec = mangroveSpecs[i];
       const g = THREE.MathUtils.clamp((currentRest * 1.18 - spec.threshold) / 0.28, 0.0, 1.0);
-      const e = Math.max(0.18, g * g * (3 - 2 * g));
+      const e = Math.max(0.2, g * g * (3 - 2 * g));
       const s = spec.scale * e;
       dummy.position.set(spec.x, spec.y, spec.z);
       dummy.rotation.set(0, spec.rot, 0);

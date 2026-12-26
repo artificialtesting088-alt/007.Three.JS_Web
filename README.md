@@ -12,18 +12,18 @@ Alih-alih estetika gelap bernuansa neon, **LOKA** dirancang seperti **maket arsi
 - **S · Social** (`#C45A34` — terakota)
 - **G · Governance** (`#26466D` — biru arsitektur slate-indigo)
 
-## 6 Zona Interaktif (Skala Regional 50×50 — 10× Lebih Luas)
+## 6 Zona Interaktif (Lanskap Pesisir & Kepulauan 240×240 hingga Cakrawala)
 
-Maket regional **50×50 unit** (≈10,2× luas awal) menampilkan daerah aliran sungai, teluk estuari selatan dengan 3 pulau mangrove kecil, jembatan kabel utama (*cable-stayed bridge*), jembatan kayu pejalan kaki, jalur lingkar trem regional, serta lebih dari **650 pohon `InstancedMesh`**.
+Peta relief topografi **240×240 unit** membentang tanpa tepi meja melayang hingga pegunungan dan laut selatan — menampilkan **9 pulau lepas pantai**, jembatan kabel utama (*cable-stayed bridge*), jembatan lengkung kayu, jalur lingkar kereta listrik **195 unit**, awan tipis arsitektur, serta navigasi eksplorasi **WASD / Arrow / klik kanan geser** dan tab **Peta Luas**.
 
 | No | Kode | Zona | Acuan Standar |
 | --- | --- | --- | --- |
-| 01 | `E1` | Koridor Transisi Energi (9 turbin bukit, 3 turbin lepas pantai, 48 panel surya, BESS & H₂, 4 cerobong) | GRI 302 · GRI 305 · IFRS S2 |
-| 02 | `E2` | Suaka Ekologi & DAS (650+ pohon konifer/tajuk lebar/mangrove, kolam retensi, menara pantau) | GRI 303 · GRI 304 · TNFD |
-| 03 | `S1` | Distrik Hunian & Transit (32 gedung kota, taman pusat, 2 trem listrik 4 gerbong, 2 stasiun) | GRI 413 · SDG 11 · POJK 51 |
-| 04 | `S2` | Kampus K3 & Komunitas (4 sayap kisi kayu, amfiteater warga, klinik K3) | GRI 403 · GRI 404 · ISO 45001 |
-| 05 | `G1` | Citadel Transparansi & Audit (kolonade 12 sirip, 4 cincin telemetri, 6 busur keterlacakan) | GRI 2 · POJK 51/2017 · IFRS S1 |
-| 06 | `G2` | Pelabuhan Rantai Pasok Hijau (3 derek gantry, 30+ kontainer, mercusuar, 2 tongkang listrik) | GRI 205 · GRI 308 · Scope 3 |
+| 01 | `E1` | Koridor Energi Regional (16 turbin pegunungan, 8 turbin lepas pantai, 120 panel surya `InstancedMesh`, 18 BESS, 4 H₂, 6 cerobong) | GRI 302 · GRI 305 · IFRS S2 |
+| 02 | `E2` | Suaka Ekologi & Kepulauan (2.200+ pohon konifer/tajuk lebar/mangrove di benua & 9 pulau, kolam retensi, menara pantau) | GRI 303 · GRI 304 · TNFD |
+| 03 | `S1` | Metropolitan & Transit (~150 gedung: 24 menara pusat + 126 blok pinggiran, 3 kereta listrik 4 gerbong, 3 stasiun) | GRI 413 · SDG 11 · POJK 51 |
+| 04 | `S2` | Kampus K3 & Vokasi (kompleks kisi kayu, atap gergaji, amfiteater warga, klinik K3) | GRI 403 · GRI 404 · ISO 45001 |
+| 05 | `G1` | Citadel Transparansi & Audit (pulau delta utara, 12 sirip kolonade, 4 cincin telemetri, 8 busur keterlacakan data) | GRI 2 · POJK 51/2017 · IFRS S1 |
+| 06 | `G2` | Pelabuhan Maritim Hijau (5 derek gantry, ~80 kontainer `InstancedMesh`, 2 gudang surya, mercusuar, 4 kapal listrik) | GRI 205 · GRI 308 · Scope 3 |
 
 ## Fitur Utama
 
